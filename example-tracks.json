@@ -1,0 +1,28 @@
+{
+  "duration": 30,
+  "fps": 30,
+  "source": "example-tracks.json",
+  "tracks": [
+    { "id": "pkg", "name": "包装", "kind": "pkg",
+      "clips": [ { "id": "frame", "t0": 0, "t1": 30, "label": "片头边框" } ] },
+    { "id": "board", "name": "信息板", "kind": "gfx",
+      "clips": [ { "id": "b1", "t0": 8, "t1": 14, "label": "数据图表 ①" },
+                 { "id": "b2", "t0": 20, "t1": 25, "label": "数据图表 ②" } ] },
+    { "id": "hz", "name": "花字", "kind": "text",
+      "clips": [ { "id": "h1", "t0": 2, "t1": 4.5, "label": "重点词 A" },
+                 { "id": "h2", "t0": 11, "t1": 13, "label": "重点词 B" },
+                 { "id": "h3", "t0": 26, "t1": 29, "label": "结尾口号" } ] },
+    { "id": "sub", "name": "字幕", "kind": "sub",
+      "clips": [ { "id": "s1", "t0": 0, "t1": 5, "label": "第一句台词", "full": "第一句台词：开场白" },
+                 { "id": "s2", "t0": 5, "t1": 12, "label": "第二句台词" },
+                 { "id": "s3", "t0": 12, "t1": 20, "label": "第三句台词", "speaker": "嘉宾" },
+                 { "id": "s4", "t0": 20, "t1": 30, "label": "最后一句台词" } ] },
+    { "id": "a", "name": "A-roll", "kind": "video",
+      "clips": [ { "id": "a1", "t0": 0, "t1": 12, "label": "镜头 1" },
+                 { "id": "a2", "t0": 12, "t1": 30, "label": "镜头 2" } ] },
+    { "id": "sfx", "name": "SFX", "kind": "audio",
+      "clips": [ { "id": "x1", "t0": 2, "t1": 2.6, "label": "叮" },
+                 { "id": "x2", "t0": 11, "t1": 11.8, "label": "嗖" } ] }
+  ],
+  "transcriptFrom": "sub"
+}

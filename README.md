@@ -1,0 +1,77 @@
+# Cutnote · 审片台
+
+一个在浏览器里用的**审片工具**：看片、在时间点或某个剪辑元素上留言、看文字稿，像 Frame.io，但只有一个 HTML 文件，不用装、不用注册。
+
+**作者：[Starry Shen](https://github.com/bystarryshen)**
+
+👉 **直接打开用：https://bystarryshen.github.io/cutnote/**
+
+---
+
+## 能做什么
+
+- **剪辑时间线**：视频下方按轨道显示剪辑结构（A-roll、字幕、花字、信息板、包装、SFX……轨道数量不限），可以缩放、上下左右滚动、拖动调整高度。
+- **两种留言方式**
+  - 暂停在某一帧留言，自动记下时间码；也可以标一段范围。
+  - 在时间线上点某个块（比如一个花字），留言就针对这个元素，标签颜色跟轨道一样。
+- **对轨道本身提意见**：点轨道名可以改名、拆分、合并、隐藏；「轨道 ▾」里可以建议新增、删掉、换顺序。
+- **截图**：在留言框里直接 ⌘V 粘贴截图。
+- **留言状态**：未完成 / 已完成 / 需要你决定；回复后自动回到未完成。支持筛选、排序、搜索。
+- **文字稿**：跟着播放滚动，手动滚动后可以一键回到当前位置。
+- **可调布局**：左右、文字稿和留言、时间线高度都可以拖动调整。
+- 快捷键：空格播放、`,` `.` 逐帧、`←` `→` 跳秒、`C` 写留言、`N` `P` 上一条/下一条留言。
+
+## 两种用法
+
+### 1. 直接在浏览器里用（本地模式）
+
+打开 https://bystarryshen.github.io/cutnote/ ，或者下载 `index.html` 双击打开。
+
+- 右上角 **添加视频** 选一个本地视频（或者直接拖进页面）。
+- 有剪辑轨道的话，点 **导入轨道** 选一个 JSON 文件（格式见下面）。没有也能直接按时间点留言。
+- **所有东西只存在你这台电脑的这个浏览器里**（IndexedDB），不会上传到任何地方。换浏览器、清浏览器数据、无痕模式都会看不到。
+- 想把留言发给剪辑师：留言列表右上角 ⋯ →「复制全部留言」。
+
+### 2. 在 Claude 里用（团队 / 让 Claude 改片）
+
+把 `index.html` 发给 Claude，让它发布成 artifact，并打开这几个能力：`db`、`assets`、`user`（scope: `profile`）、`ui`（claims: `all`）。
+
+这样留言会存在 artifact 的数据库里，Claude 能读到所有留言、按留言改片、把改好的标成已完成，有问题会标「需要你决定」。加新视频也只要在对话里说一声。
+
+## 轨道 JSON 格式
+
+参考 [`example-tracks.json`](example-tracks.json)：
+
+```json
+{
+  "duration": 30,
+  "fps": 30,
+  "tracks": [
+    {
+      "id": "hz",
+      "name": "花字",
+      "kind": "text",
+      "clips": [
+        { "id": "h1", "t0": 2, "t1": 4.5, "label": "重点词 A" }
+      ]
+    }
+  ],
+  "transcriptFrom": "sub"
+}
+```
+
+- `t0` / `t1`：片段在成片里的开始、结束时间（秒）。
+- `kind` 决定颜色：`video` 蓝、`sub` 灰、`text` 黄绿、`gfx` 紫、`pkg` 暗紫、`audio` 青。
+- 文字稿二选一：`"transcriptFrom": "某条轨道的 id"`（用那条轨道的片段当文字稿，片段可以带 `full` 全文和 `speaker` 说话人），或者直接给 `"transcript": [{ "t0": 0, "t1": 3, "text": "……", "sp": "嘉宾" }]`。
+
+可以让 Claude 或 ChatGPT 读你的剪辑工程（Premiere XML、FCPXML、剪映草稿、字幕 SRT 等）帮你生成这个文件。
+
+---
+
+## English
+
+**Cutnote** is a single-file, Frame.io-style video review tool by **[Starry Shen](https://github.com/bystarryshen)**. Open https://bystarryshen.github.io/cutnote/, add a local video, optionally import an edit-track JSON (see `example-tracks.json`), and leave comments on a frame, a range, or a specific clip on the timeline. Everything stays in your browser (IndexedDB); nothing is uploaded. It can also run as a Claude artifact with the `db`, `assets`, `user` and `ui` capabilities, so Claude can read and resolve the comments. The UI is in Chinese.
+
+## License
+
+[MIT](LICENSE) © 2026 Starry Shen

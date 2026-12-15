@@ -1,0 +1,1183 @@
+<!DOCTYPE html>
+<!-- Cutnote (审片台) · made by Starry Shen · https://github.com/bystarryshen/cutnote · MIT License -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>审片台</title>
+<meta name="author" content="Starry Shen">
+<meta name="claude:search" content="A dark Frame.io-style video review room with an editing timeline. Tracks (A-roll, subtitles, text stickers, info boards, packaging, SFX) sit under the video; click a clip to comment on that exact element, or pause and comment at a timecode. Comments panel on the right with filter, sort, search, replies, pasted screenshots and statuses (open, done, needs a decision). A transcript panel follows playback like YouTube captions.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e0f13;--panel:#15171d;--card:#1d2028;--card2:#242833;--line:#2a2e38;--ink:#eceef3;--mute:#8f95a3;--dim:#646b7a;--acc:#7b6cff;--acc2:#a59bff;--tc:#f0c24b;--tcbg:#3b3420;--warn:#ff6363;--ok:#5fd08a;--lime:#c8ff3d;--vio:#b98cff;--blue:#5b8cff;--teal:#3fc7ad}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Geist,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+button,select,textarea,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
+svg{display:block;flex:none}
+.tc{font-family:"Geist Mono",Geist,"PingFang SC",ui-monospace,monospace;font-variant-numeric:tabular-nums;letter-spacing:0}
+claude-header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 16px;border-bottom:1px solid var(--line);--claude-color:var(--ink);--claude-background:var(--panel)}
+h1{font-size:17px;margin:0 6px 0 0;font-weight:700;letter-spacing:.02em}
+#pick{display:flex;gap:8px;align-items:center;flex:1;flex-wrap:wrap}
+select{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:0 10px;height:36px;max-width:100%}
+.btn{height:36px;padding:0 14px;border-radius:8px;background:var(--card);border:1px solid var(--line);font-weight:600;white-space:nowrap}
+.btn:hover{border-color:#454b59}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn[disabled]{opacity:.45;cursor:default}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 0 var(--sideW,400px)}
+#sideSplit{position:relative;z-index:9;width:10px;margin:0 -5px;cursor:col-resize;touch-action:none}
+#sideSplit::after{content:"";position:absolute;top:50%;left:3px;width:4px;height:40px;margin-top:-20px;border-radius:2px;background:transparent;transition:background .15s}
+#sideSplit:hover::after,#sideSplit.drag::after,#sideSplit:focus-visible::after{background:var(--acc2)}#sideSplit:focus-visible{outline:none}
+body.rszx{cursor:col-resize;user-select:none}
+body.rszx video,body.rsz video{pointer-events:none}
+#stage{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line)}
+/* video */
+#vwrap{position:relative;flex:1;min-height:180px;background:#000;display:grid;place-items:center;overflow:hidden}
+#vwrap video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+#vwrap.drag::after{content:"";position:absolute;inset:10px;border:2px dashed var(--acc2);border-radius:12px;display:grid;place-items:center;font-weight:600;background:rgba(14,15,19,.82);z-index:5}
+.ov{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;z-index:3;background:#000}
+.ov .in{max-width:420px;display:grid;gap:12px;justify-items:center}
+.ov b{font-size:19px;line-height:1.35}.ov p{margin:0;color:var(--mute)}
+/* playbar */
+#pbar{padding:8px 16px 6px;background:#000;border-top:1px solid #111}
+#prog{position:relative;height:16px;cursor:pointer;touch-action:none}
+#prog .rail,#prog .fill{position:absolute;left:0;top:6px;height:4px;border-radius:2px}
+#prog .rail{right:0;background:#3a3d46}#prog .fill{background:var(--acc)}
+#prog .knob{position:absolute;top:2px;width:3px;height:12px;border-radius:2px;background:#fff;transform:translateX(-1px)}
+#prog .hov{position:absolute;bottom:18px;transform:translateX(-50%);background:var(--card2);padding:2px 6px;border-radius:5px;font-size:11px;pointer-events:none;white-space:nowrap}
+#avs{position:relative;height:22px}
+.av{position:absolute;top:3px;transform:translateX(-50%);width:16px;height:16px;border-radius:50%;padding:0;border:1.5px solid var(--acc2);box-sizing:content-box;overflow:hidden;background:#222}
+.av img,.av svg{width:100%;height:100%;object-fit:cover}
+.av.done{opacity:.4;border-color:var(--ok)}.av.att{border-color:var(--warn)}.av:hover{z-index:2;transform:translateX(-50%) scale(1.35)}
+.ctl{display:flex;align-items:center;gap:4px;height:44px;position:relative}
+.ib{width:34px;height:34px;border-radius:8px;display:grid;place-items:center;color:#c9cdd6}
+.ib:hover{background:#ffffff14;color:#fff}.ib[aria-pressed=true]{color:var(--acc2)}
+.ctl .grp{display:flex;align-items:center;gap:2px;flex:1}
+.ctl .grp.r{justify-content:flex-end}
+#rateBtn{height:34px;padding:0 8px;border-radius:8px;color:#c9cdd6;font-weight:500}#rateBtn:hover,#rateBtn[aria-expanded=true]{background:#ffffff14}
+#tcBox{display:flex;align-items:center;gap:2px}
+#tcNow{background:#15171d;border:1px solid var(--line);border-radius:8px;padding:5px 12px;font-size:18px;font-weight:500;letter-spacing:.02em}
+.pop{position:absolute;z-index:30;background:var(--card2);border:1px solid #343947;border-radius:12px;box-shadow:0 14px 40px rgba(0,0,0,.5);padding:12px}
+#ratePop{bottom:48px;left:0;width:300px}
+#ratePop h4,.menu h4{margin:0 0 8px;font-size:13px;color:var(--mute);font-weight:500}
+.rticks{display:flex;justify-content:space-between;font-size:12px;color:#c9cdd6;margin-bottom:4px}
+.rticks button{padding:2px}
+input[type=range]{width:100%;accent-color:var(--acc)}
+#tcPop{top:auto;bottom:48px;left:50%;transform:translateX(-50%);width:200px;padding:6px}
+/* timeline */
+#tl{height:236px;position:relative;display:flex;flex-direction:column;background:var(--panel);border-top:1px solid var(--line)}
+.tlbar{display:flex;align-items:center;gap:6px;height:34px;padding:0 10px 0 12px;border-bottom:1px solid var(--line);font-size:12px;color:var(--mute)}
+.tlbar b{color:var(--ink);font-weight:600}
+.tlbar .sp{flex:1}
+.tlbar input[type=range]{width:110px}
+.tlbar .ib{width:26px;height:26px}
+#selInfo{color:var(--lime);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:46%}
+.tlbody{flex:1;min-height:0;display:flex}
+.tlrow{display:flex;min-height:100%;width:max-content;min-width:100%}
+.gut{width:78px;flex:none;border-right:1px solid var(--line);background:var(--panel);position:sticky;left:0;z-index:7}
+.gut div,.gut .trk{height:28px;display:flex;align-items:center;gap:6px;padding:0 8px;font-size:12px;color:#c9cdd6;border-bottom:1px solid #1f222a;white-space:nowrap}
+.gut .rp{height:23px;position:sticky;top:0;z-index:2;background:var(--panel);border-bottom:1px solid var(--line)}
+.gut i{width:8px;height:8px;border-radius:2px;flex:none}
+.gut .trk{width:100%;text-align:left;font:inherit;font-size:12px;cursor:pointer;position:relative;overflow:hidden;text-overflow:ellipsis}
+.gut .trk:hover,.gut .trk.on{background:#ffffff0d;color:#fff}
+.gut .trk.has::after{content:"";position:absolute;right:6px;top:50%;margin-top:-3px;width:6px;height:6px;border-radius:50%;background:#ff8a3d}
+.gut .trk.flash{animation:fl 1s}
+#trkInfo{color:var(--dim)}#trkInfo button{color:var(--acc2);font-size:12px;padding:0 4px}
+#trkBtn{width:auto;padding:0 8px;font-size:12px;gap:4px;display:inline-flex;align-items:center;color:var(--mute)}#trkBtn.on,#trkBtn:hover{color:#fff}
+#trkMenu,#trkAll{position:absolute;min-width:250px;max-width:300px}
+#trkMenu .meta,#trkAll .meta{padding:0 8px 6px;color:var(--dim);font-size:12px;line-height:1.5}
+#trkMenu hr,#trkAll hr{border:0;border-top:1px solid #343947;margin:6px 4px}
+#trkMenu .sg,#trkAll .sg{display:flex;flex-wrap:wrap;gap:6px;padding:2px 8px 6px}
+#trkAll .sg button{font-size:12px;border:1px solid #3a3f4c;border-radius:999px;padding:2px 10px;color:#c9cdd6}#trkAll .sg button:hover{border-color:var(--acc2);color:#fff}
+#trkMenu .sg button{font-size:12px;border:1px solid #3a3f4c;border-radius:999px;padding:2px 10px;color:#c9cdd6}#trkMenu .sg button:hover{border-color:var(--acc2);color:#fff}
+#trkAll .mi i{width:8px;height:8px;border-radius:2px;flex:none}
+#tlsc{flex:1;overflow:auto;position:relative;overscroll-behavior:contain}
+#tlin{position:relative;flex:none;min-height:100%;cursor:crosshair;touch-action:pan-x pan-y}
+#ruler{height:22px;position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--line);font-size:10px;color:var(--dim);cursor:ew-resize}
+#ruler span{position:absolute;top:0;height:100%;border-left:1px solid #343947;padding:3px 0 0 3px;white-space:nowrap}
+.lane{height:28px;position:relative;border-bottom:1px solid #1f222a;content-visibility:auto;contain-intrinsic-size:auto 28px;contain:strict}
+.lane .empty{position:absolute;left:8px;top:6px;font-size:11px;color:var(--dim);pointer-events:none}
+.clip{position:absolute;top:3px;height:21px;border-radius:4px;font-size:11px;line-height:21px;padding:0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;border:1px solid rgba(0,0,0,.35)}
+.clip:hover{filter:brightness(1.18)}
+.k-video{background:#2b4378;color:#dbe5ff}
+.k-sub{background:#3a3f4c;color:#d7dae2}
+.k-text{background:#a6d52f;color:#16200a;font-weight:600}
+.k-gfx{background:#7d5bc4;color:#f3ecff}
+.k-pkg,.lane[data-tr="pkg"] .clip{background:#2e2a40;color:#b4add0}
+.k-audio{background:#1f7d6c;color:#d9fff7}
+.clip.sel{outline:2px solid #fff;outline-offset:1px;z-index:2}
+.clip.has::after{content:"";position:absolute;right:3px;top:3px;width:6px;height:6px;border-radius:50%;background:#ff8a3d;box-shadow:0 0 0 1.5px #0008}
+.clip.flash{animation:fl 1s ease 2}
+@keyframes fl{50%{filter:brightness(1.8)}}
+#ph{position:absolute;top:0;bottom:0;width:0;border-left:2px solid var(--acc2);pointer-events:none;z-index:6}
+#tlGrip{position:absolute;left:0;right:0;top:-5px;height:9px;cursor:row-resize;z-index:8;touch-action:none}
+#tlGrip::after{content:"";position:absolute;left:50%;top:3px;width:36px;height:3px;margin-left:-18px;border-radius:2px;background:transparent;transition:background .15s}
+#tlGrip:hover::after,#tlGrip.drag::after,#tlGrip:focus-visible::after{background:var(--acc2)}#tlGrip:focus-visible{outline:none}
+#perf{position:fixed;left:8px;bottom:8px;z-index:90;background:#000d;color:#9f9;font:11px/1.4 "Geist Mono",monospace;padding:6px 8px;border-radius:6px;pointer-events:none;white-space:pre}
+#ph::before{content:"";position:absolute;top:0;left:-7px;border:6px solid transparent;border-top:8px solid var(--acc2)}
+/* side */
+aside{display:flex;flex-direction:column;min-height:0;background:var(--panel)}
+#txp{flex:none;aspect-ratio:16/9;max-height:44%;border-bottom:1px solid var(--line);display:flex;flex-direction:column;position:relative}
+.ph{display:flex;align-items:center;gap:6px;padding:10px 14px 6px;font-weight:600}
+.ph .sp{flex:1}
+.ph small{color:var(--mute);font-weight:400}
+#tx{flex:1;overflow-y:auto;padding:0 8px 10px;scroll-behavior:auto}
+.tl-line{content-visibility:auto;contain-intrinsic-size:auto 30px;display:flex;gap:10px;padding:5px 8px;border-radius:7px;cursor:pointer;color:#b9bec9}
+.tl-line:hover{background:#ffffff0d}
+.tl-line .tt{flex:none;width:40px;color:var(--dim);font-size:12px;padding-top:1px}
+.tl-line.on{background:#7b6cff26;color:#fff}
+.tl-line.on .tt{color:var(--acc2)}
+.tl-line em{font-style:normal;font-size:11px;color:var(--vio);border:1px solid #5d4a8a;border-radius:4px;padding:0 4px;margin-right:4px}
+#sync{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);background:var(--acc);color:#fff;border-radius:999px;padding:6px 14px;font-size:12px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.45);display:flex;gap:6px;align-items:center}
+#txSplit{flex:none;height:9px;margin:-5px 0 -4px;position:relative;z-index:6;cursor:row-resize;touch-action:none;display:flex;align-items:center;justify-content:center}
+#txSplit::before{content:"";width:36px;height:4px;border-radius:2px;background:var(--line);transition:background .15s,width .15s}
+#txSplit:hover::before,#txSplit.drag::before,#txSplit:focus-visible::before{background:var(--acc2,#8b7cf6);width:56px}
+#txSplit:focus-visible{outline:none}
+#txp[hidden]+#txSplit{display:none}
+body.rsz{cursor:row-resize;user-select:none}
+#cmp{flex:1;min-height:0;display:flex;flex-direction:column}
+.chead{display:flex;align-items:center;gap:2px;padding:10px 10px 8px 16px;position:relative}
+.chead h2{font-size:15px;margin:0;font-weight:600;flex:1}
+.chead h2 small{color:var(--mute);font-weight:400;margin-left:6px}
+.ib.on{background:#7b6cff26;color:var(--acc2)}
+#sbox{display:flex;gap:8px;align-items:center;padding:0 12px 8px}
+#sbox label{flex:1;display:flex;align-items:center;gap:8px;border:1.5px solid var(--acc);border-radius:9px;padding:0 10px;height:38px;background:#12141a}
+#sbox input{flex:1;background:none;border:0;outline:0}
+#sbox button{color:#c9cdd6}
+.menu{position:absolute;top:44px;z-index:30;min-width:250px;padding:12px 8px 8px}
+.menu h4{padding:0 8px}
+.mi{display:flex;align-items:center;gap:10px;width:100%;padding:8px;border-radius:8px;text-align:left}
+.mi:hover{background:#ffffff10}
+.mi .n{margin-left:auto;color:var(--dim);font-size:12px}
+.mi input{margin:0 0 0 8px;width:16px;height:16px;accent-color:var(--acc)}
+.mi .chk{margin-left:auto;color:var(--acc2)}
+.mclear{display:block;width:100%;margin-top:6px;padding:9px;border-radius:8px;background:#ffffff12;font-weight:600}
+#list{flex:1;overflow-y:auto;padding:0 12px 12px;display:flex;flex-direction:column;gap:8px}
+#none{color:var(--mute);text-align:center;margin:28px 12px}
+.c{background:var(--card);border-radius:10px;padding:12px 12px 8px;position:relative;border:1px solid transparent}
+.c.on{border-color:#4b4380}
+.c.att{border-left:3px solid var(--warn)}
+.c.done .body{opacity:.55}
+.c.flash{animation:fl2 1.2s ease}
+@keyframes fl2{30%{background:#2f2a55}}
+.post{display:grid;grid-template-columns:30px 1fr;gap:10px}
+.pic{width:30px;height:30px;border-radius:50%;overflow:hidden;background:#222}
+.pic img,.pic svg{width:100%;height:100%;object-fit:cover}
+.who{display:flex;align-items:center;gap:6px;font-size:13px}
+.who b{font-weight:600}.who .ago{color:var(--dim)}
+.who .r{margin-left:auto;display:flex;align-items:center;gap:6px;color:var(--dim);font-size:12px}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px}
+.badge.att{background:#ff63632b;color:#ff9a9a}.badge.done{background:#5fd08a26;color:var(--ok)}
+.body{margin-top:3px;word-wrap:break-word;overflow-wrap:anywhere;white-space:pre-wrap}
+.body .clamp{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:6;overflow:hidden}
+.more-r{margin:2px 0 8px}
+.exp{display:block;margin-top:4px;color:var(--acc2);font-size:12px;padding:0}.exp:hover{text-decoration:underline}
+.av .cnt{position:absolute;right:-7px;top:-6px;min-width:13px;height:13px;padding:0 3px;border-radius:7px;background:var(--acc);color:#fff;font:600 9px/13px Geist,sans-serif;text-align:center}
+.av.grp{overflow:visible}.av.grp img,.av.grp svg{border-radius:50%}
+.tcc{display:inline-block;background:var(--tcbg);color:var(--tc);border-radius:6px;padding:0 6px;margin-right:6px;font-size:13px;line-height:22px;cursor:pointer;white-space:nowrap}
+.tcc:hover{filter:brightness(1.2)}
+.tgt{--k:var(--lime);display:inline-flex;align-items:center;gap:5px;border-radius:6px;padding:0 7px;margin:0 6px 2px 0;font-size:12px;line-height:22px;background:color-mix(in srgb,var(--k) 13%,transparent);color:color-mix(in srgb,var(--k) 80%,#fff);border:1px solid color-mix(in srgb,var(--k) 38%,transparent);cursor:pointer;vertical-align:top;max-width:100%}
+.tgt span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+mark{background:#7b6cff66;color:#fff;border-radius:2px}
+.atts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.atts img{height:64px;max-width:120px;object-fit:cover;border-radius:6px;border:1px solid var(--line);cursor:zoom-in;background:#000}
+.foot{display:flex;align-items:center;gap:4px;margin-top:4px;min-height:28px}
+.foot .lnk{font-weight:600;font-size:13px;color:#c9cdd6;padding:4px 0}
+.foot .lnk:hover{color:#fff}
+.foot .acts{margin-left:auto;display:flex;gap:2px;opacity:0;transition:opacity .12s}
+.c:hover .acts,.c:focus-within .acts{opacity:1}
+@media (hover:none){.foot .acts{opacity:1}}
+.foot .ib{width:28px;height:28px}
+.ib.ok{color:var(--ok)}
+.replies{margin:6px 0 0 14px;padding-left:15px;border-left:2px solid #333846;display:grid;gap:10px}
+.replies .post{grid-template-columns:24px 1fr;gap:8px}.replies .pic{width:24px;height:24px}
+.rbox{margin-top:6px;display:grid;gap:6px}
+.rbox textarea,.edit{width:100%;min-height:58px;resize:vertical;background:#12141a;border:1px solid var(--line);border-radius:8px;padding:8px}
+.rbox .row{display:flex;gap:6px;justify-content:flex-end}
+.rbox .btn{height:30px;padding:0 12px;font-size:13px}
+.cmenu{right:8px;top:auto;bottom:34px;min-width:150px;padding:6px}
+.mi.danger{color:var(--warn)}
+/* composer */
+#compose{border-top:1px solid var(--line);padding:10px 12px 10px;background:var(--panel)}
+.crow{display:flex;align-items:flex-start;gap:8px}
+#tcChip{flex:none;margin-top:5px;background:var(--tcbg);color:var(--tc);border-radius:6px;padding:0 7px;line-height:24px;font-size:13px;white-space:nowrap}
+#tcChip.off{background:#2a2d36;color:var(--dim);text-decoration:line-through}
+#txt{flex:1;background:none;border:0;outline:0;resize:none;min-height:34px;max-height:160px;padding:6px 0;line-height:1.45}
+#txt::placeholder{color:var(--dim)}
+#tgtRow{margin:2px 0 4px}
+#tgtRow .tgt{cursor:default}
+#tgtRow .x{color:inherit;opacity:.7;margin-left:2px}
+#attRow{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0}
+.pv{position:relative;width:64px;height:48px;border-radius:6px;overflow:hidden;border:1px solid var(--line);background:#000}
+.pv img{width:100%;height:100%;object-fit:cover}
+.pv.up img{opacity:.35}.pv.up::after{content:"上传中";position:absolute;inset:0;display:grid;place-items:center;font-size:11px}
+.pv button{position:absolute;right:2px;top:2px;width:18px;height:18px;border-radius:50%;background:#000c;font-size:12px;line-height:18px}
+.cbar{display:flex;align-items:center;gap:2px;margin-top:4px}
+.cbar .sp{flex:1}
+#send{width:40px;height:36px;border-radius:8px;background:var(--acc);display:grid;place-items:center;color:#fff}
+#send[disabled]{opacity:.45}
+#note{margin:6px 0 0;color:#ffb4b4;font-size:13px}
+.hint{color:var(--dim);font-size:12px;margin:6px 2px 0}
+kbd{font:11px/1 "Geist Mono",ui-monospace,monospace;border:1px solid #3a3f4c;border-bottom-width:2px;border-radius:4px;padding:1px 4px;color:#c9cdd6}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;background:var(--card2);border:1px solid #3a3f4c;padding:10px 16px;border-radius:10px;transition:.2s;z-index:60;pointer-events:none;max-width:90vw}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#lb{position:fixed;inset:0;background:rgba(0,0,0,.86);display:grid;place-items:center;z-index:70;cursor:zoom-out;padding:24px}
+#lb img{max-width:100%;max-height:100%;border-radius:8px}
+#vwrap:fullscreen{background:#000}
+
+/* guide */
+#helpBtn{display:inline-flex;align-items:center;gap:6px;margin-left:auto}#helpBtn i{display:grid}
+#guide{width:min(860px,94vw);max-height:90vh;padding:0;border:1px solid #3a3f4c;border-radius:14px;background:var(--panel);color:var(--ink);box-shadow:0 24px 80px rgba(0,0,0,.6);overflow:hidden}
+#guide[open]{display:flex;flex-direction:column}
+#guide::backdrop{background:rgba(0,0,0,.6)}
+.g-head{display:flex;align-items:center;gap:10px;padding:14px 16px 12px 22px;border-bottom:1px solid var(--line)}
+.g-head h2{margin:0;font-size:17px;flex:1}
+.g-by{font-size:12px;color:var(--dim)}.g-by a{color:var(--mute);text-decoration:none}.g-by a:hover{color:var(--ink);text-decoration:underline}
+#credit{font-size:11.5px;color:var(--dim);white-space:nowrap;text-decoration:none}#credit:hover{color:var(--mute)}
+@media (max-width:600px){#credit{display:none}}
+.g-toc{display:flex;gap:6px;flex-wrap:wrap;padding:10px 22px;border-bottom:1px solid var(--line)}
+.g-toc a{font-size:12px;color:var(--mute);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.g-toc a:hover{color:var(--ink);border-color:#3a3f4c}
+.g-body{overflow:auto;padding:6px 22px 26px;scroll-behavior:smooth}
+.g-sec{padding:18px 0;border-bottom:1px solid var(--line)}.g-sec:last-child{border-bottom:0}
+.g-sec h3{margin:0 0 10px;font-size:15px;display:flex;align-items:center;gap:8px}
+.g-sec h3 .n{width:22px;height:22px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-size:12px;flex:none}
+.g-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+.g-txt{color:#c9cdd6;font-size:13.5px;line-height:1.7}.g-txt p{margin:0 0 8px}.g-txt ol,.g-txt ul{margin:0 0 8px;padding-left:20px}.g-txt li{margin:2px 0}
+.g-txt b{color:var(--ink)}
+.g-fig{background:#0e0f13;border:1px solid var(--line);border-radius:10px;padding:14px;font-size:12px;position:relative}
+.g-cap{color:var(--dim);font-size:11.5px;margin-top:8px;text-align:center}
+.g-ic{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:6px;background:var(--card);border:1px solid var(--line);vertical-align:-7px;color:var(--ink)}
+.g-ic svg{width:15px;height:15px}
+.g-pin{position:absolute;width:18px;height:18px;border-radius:50%;background:var(--tc);color:#000;font:700 11px/18px Geist,sans-serif;text-align:center;box-shadow:0 0 0 3px #0e0f13}
+.g-k{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;align-items:center;font-size:13px;color:#c9cdd6}
+/* layout wireframe */
+.g-wire{display:grid;grid-template-columns:1.9fr 1fr;gap:6px;height:230px}
+.g-wire>div{display:grid;gap:6px}
+.g-wire .l{grid-template-rows:1fr 26px 70px}.g-wire .r{grid-template-rows:72px 1fr 44px}
+.g-box{border:1px dashed #3a3f4c;border-radius:6px;display:grid;place-items:center;color:var(--mute);font-size:11.5px;position:relative;background:#15171d}
+.g-box.vid{background:#000}
+.g-box .g-pin{top:-7px;left:-7px}
+/* mini timeline */
+.g-tl{display:grid;grid-template-columns:40px 1fr;gap:4px 6px;align-items:center;font-size:10.5px;color:var(--mute)}
+.g-ln{height:18px;background:#15171d;border-radius:4px;position:relative}
+.g-cl{position:absolute;top:2px;bottom:2px;border-radius:3px;font-size:10px;line-height:14px;padding:0 4px;overflow:hidden;white-space:nowrap;color:#111}
+.g-cl.sel{outline:2px solid #fff;outline-offset:1px}
+.g-cl.dot::after{content:"";position:absolute;right:2px;top:2px;width:5px;height:5px;border-radius:50%;background:#ff8a3d}
+.g-ph{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--acc2)}
+/* mini composer */
+.g-comp{background:#15171d;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.g-comp .tcx{display:inline-block;background:var(--tcbg);color:var(--tc);border-radius:6px;padding:0 7px;line-height:22px;font-size:12px}
+.g-comp .tcx.off{background:#2a2d36;color:var(--dim);text-decoration:line-through}
+.g-comp .pl{color:var(--dim);margin-left:6px}
+.g-comp .bar{display:flex;gap:4px;align-items:center;margin-top:8px;color:var(--mute)}
+.g-comp .bar .sp{flex:1}.g-comp .bar span{display:grid;place-items:center;width:26px;height:24px;border-radius:6px}
+.g-comp .bar .hl{background:#7b6cff33;color:var(--acc2);box-shadow:0 0 0 1px var(--acc2)}
+.g-comp .snd{background:var(--acc);color:#fff;width:30px!important}
+.g-comp .shot{display:inline-block;width:54px;height:38px;border-radius:5px;margin-top:6px;background:linear-gradient(135deg,#2c3140,#4b3f8f);border:1px solid var(--line)}
+/* mini cards */
+.g-card{background:var(--card);border-radius:10px;padding:8px 10px;margin-bottom:6px;font-size:12px;display:grid;grid-template-columns:22px 1fr auto;gap:2px 8px;align-items:center}
+.g-card .a{width:22px;height:22px;border-radius:50%;grid-row:span 2;align-self:start;overflow:hidden}
+.g-card .a img,.g-card .a svg{width:100%;height:100%;display:block}
+.g-card.att{box-shadow:inset 3px 0 0 var(--warn)}
+.g-card.dn{opacity:.55}
+.g-card .t{grid-column:2/4;color:#c9cdd6}
+.g-flow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;margin-top:8px}
+.g-flow .arr{color:var(--dim)}
+/* mini transcript */
+.g-tx{background:#15171d;border-radius:8px;padding:8px 0;position:relative;height:150px;overflow:hidden}
+.g-tx div{padding:3px 12px;color:var(--mute);display:flex;gap:10px}.g-tx div i{font-style:normal;color:var(--dim);width:28px}
+.g-tx .on{background:#7b6cff26;color:var(--ink)}.g-tx .on i{color:var(--acc2)}
+.g-tx .sy{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);background:var(--acc);color:#fff;border-radius:999px;padding:3px 12px;font-size:11px;font-weight:600}
+.g-tx .grip{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);width:44px;height:4px;border-radius:2px;background:var(--acc2)}
+/* mini playbar */
+.g-pb{background:#000;border-radius:8px;padding:12px 12px 10px}
+.g-pb .rl{height:3px;background:#3a3d46;border-radius:2px;position:relative}.g-pb .fl{position:absolute;left:0;top:0;bottom:0;width:38%;background:var(--acc)}
+.g-pb .avr{position:relative;height:22px}.g-pb .avr span{position:absolute;top:4px;width:14px;height:14px;border-radius:50%;overflow:hidden;border:1.5px solid var(--acc2);transform:translateX(-50%)}
+.g-pb .avr span.at{border-color:var(--warn)}.g-pb .avr img,.g-pb .avr svg{width:100%;height:100%;display:block}
+.g-pb .ct{display:flex;align-items:center;gap:8px;color:#ddd}.g-pb .ct .sp{flex:1}
+.g-pb .ct .tcn{border:1px solid var(--line);border-radius:6px;padding:1px 8px;font-size:12px}
+.g-pb .ct svg{width:15px;height:15px}
+.g-rate{margin-top:10px;background:var(--card2);border-radius:8px;padding:8px 10px;display:flex;gap:6px;align-items:center;font-size:11px;color:var(--mute)}
+.g-rate .tr{flex:1;height:3px;background:#3a3d46;border-radius:2px;position:relative}.g-rate .tr::after{content:"";position:absolute;left:50%;top:-4px;width:11px;height:11px;border-radius:50%;background:var(--acc);transform:translateX(-50%)}
+.g-menu{background:var(--card2);border:1px solid #3a3f4c;border-radius:8px;padding:6px;font-size:12px;color:#c9cdd6;width:170px}
+.g-menu div{padding:4px 6px;display:flex;gap:6px;align-items:center}.g-menu div .cnt{margin-left:auto;color:var(--dim)}
+.g-menu h5{margin:2px 6px 4px;font-size:11px;color:var(--dim);font-weight:500}
+@media (max-width:700px){.g-row{grid-template-columns:1fr}.g-body{padding:4px 16px 20px}.g-toc{padding:8px 16px}}
+@media (max-width:900px){
+  body{overflow:auto;height:auto;display:block}
+  main{display:block}
+  #sideSplit{display:none}
+  #stage{border-right:0}
+  #vwrap{height:56vh;flex:none}
+  aside{min-height:0}
+  #txp{max-height:none;height:min(56vw,260px);aspect-ratio:auto}
+  #list{overflow:visible}
+  #compose{position:sticky;bottom:0;z-index:10}
+  #tl{height:236px}
+  .gut{width:64px}
+  #pick{flex-basis:100%;order:3}#vsel{flex:1}
+  #ratePop{width:260px}
+}
+@media (max-width:600px){#loop,#mute{display:none}#tcNow{font-size:15px;padding:4px 8px}#pbar{padding:8px 10px 6px}#tcFmtBtn{width:26px}}
+@media (pointer:coarse){.keys{display:none}}
+</style>
+</head>
+<body>
+<claude-header>
+  <h1>审片台</h1><a id="credit" href="https://github.com/bystarryshen/cutnote" target="_blank" rel="noopener" title="Cutnote on GitHub">by Starry Shen</a>
+  <div id="pick">
+    <select id="vsel" aria-label="选择视频"><option value="">正在连接…</option></select>
+    <button class="btn pri" id="addV" hidden>添加视频</button><button class="btn" id="addE" hidden title="导入这个视频的轨道和文字稿（JSON）">导入轨道</button>
+    <input type="file" id="vFile" accept="video/*" hidden><input type="file" id="eFile" accept=".json,application/json" hidden>
+    <button class="btn" id="helpBtn" aria-haspopup="dialog"><i data-i="help"></i>使用说明</button>
+  </div>
+</claude-header>
+<main>
+  <section id="stage">
+    <div id="vwrap">
+      <video id="v" playsinline preload="metadata"></video>
+      <div id="empty" class="ov"><div class="in">
+        <b>还没有视频</b>
+        <p>在 Claude 对话里说一声，比如「把我的新视频加到审片台」，Claude 会在后台压一个审片版、拆好时间线轨道，接上来。</p>
+        <button class="btn pri" id="addV2" hidden>选择本地视频</button><button class="btn" id="helpBtn2">看使用说明</button>
+      </div></div>
+      <div id="relink" class="ov" hidden><div class="in">
+        <p id="relinkMsg"></p>
+      </div></div>
+    </div>
+    <div id="pbar">
+      <div id="prog" role="slider" aria-label="播放进度" tabindex="0" aria-valuemin="0" aria-valuenow="0">
+        <div class="rail"></div><div class="fill" id="fill"></div><div class="knob" id="knob"></div><div class="hov tc" id="hov" hidden></div>
+      </div>
+      <div id="avs"></div>
+      <div class="ctl">
+        <div class="grp">
+          <button class="ib" id="play" aria-label="播放"></button>
+          <button class="ib" id="loop" aria-label="循环播放" aria-pressed="false"></button>
+          <button id="rateBtn" class="tc" aria-haspopup="true" aria-expanded="false">1.0x</button>
+          <button class="ib" id="mute" aria-label="静音"></button>
+        </div>
+        <div id="tcBox">
+          <span id="tcNow" class="tc">00:00:00:00</span>
+          <button class="ib" id="tcFmtBtn" aria-label="时间显示格式" aria-haspopup="true"></button>
+        </div>
+        <div class="grp r">
+          <button class="ib" id="cc" aria-label="文字稿" aria-pressed="true"></button>
+          <button class="ib" id="fs" aria-label="全屏"></button>
+        </div>
+        <div class="pop" id="ratePop" hidden>
+          <h4>播放速度</h4>
+          <div class="rticks tc" id="rticks"></div>
+          <input type="range" id="rate" min="0.25" max="1.75" step="0.25" value="1" aria-label="播放速度">
+        </div>
+        <div class="pop menu" id="tcPop" hidden></div>
+      </div>
+    </div>
+    <div id="tl">
+      <div id="tlGrip" role="separator" aria-orientation="horizontal" aria-label="拖动调整时间线高度（双击恢复）" tabindex="0" title="拖动调整时间线高度 · 双击恢复"></div>
+      <div class="tlbar">
+        <b>时间线</b><span id="tlInfo"></span><span id="trkInfo"></span><span id="selInfo"></span>
+        <span class="sp"></span>
+        <button class="ib" id="trkBtn" aria-haspopup="true" title="轨道：显示/隐藏、建议改动">轨道 ▾</button>
+        <button class="ib" id="zout" aria-label="缩小时间线">−</button>
+        <input type="range" id="zoom" min="1" max="24" step="0.5" value="1" aria-label="时间线缩放">
+        <button class="ib" id="zin" aria-label="放大时间线">+</button>
+      </div>
+      <div class="pop menu" id="trkMenu" hidden></div>
+      <div class="pop menu" id="trkAll" hidden style="right:150px;top:auto;bottom:calc(100% - 30px)"></div>
+      <div class="tlbody">
+        <div id="tlsc"><div class="tlrow"><div class="gut" id="gut"></div><div id="tlin"><div id="ruler"></div><div id="lanes"></div><div id="ph"></div></div></div></div>
+      </div>
+    </div>
+  </section>
+  <div id="sideSplit" role="separator" aria-orientation="vertical" aria-label="拖动调整左右宽度（双击恢复）" tabindex="0" title="拖动调整左右宽度 · 双击恢复"></div>
+  <aside>
+    <div id="txp">
+      <div class="ph"><span>文字稿</span><small id="txInfo"></small><span class="sp"></span></div>
+      <div id="tx"></div>
+      <button id="sync" hidden>↓ 回到当前位置</button>
+    </div>
+    <div id="txSplit" role="separator" aria-orientation="horizontal" aria-label="拖动调整文字稿和留言的高度（双击恢复）" tabindex="0" title="拖动调整高度 · 双击恢复"></div>
+    <div id="cmp">
+      <div class="chead" id="chead">
+        <h2 id="ctitle">全部留言</h2>
+        <button class="ib" id="fBtn" aria-label="筛选" aria-haspopup="true"></button>
+        <button class="ib" id="sBtn" aria-label="排序" aria-haspopup="true"></button>
+        <button class="ib" id="qBtn" aria-label="搜索"></button>
+        <button class="ib" id="mBtn" aria-label="更多" aria-haspopup="true"></button>
+        <div class="pop menu" id="fMenu" hidden style="left:12px"></div>
+        <div class="pop menu" id="sMenu" hidden style="right:48px"></div>
+        <div class="pop menu" id="mMenu" hidden style="right:8px"></div>
+      </div>
+      <div id="sbox" hidden><label><span id="qIco"></span><input id="q" placeholder="搜索留言…" aria-label="搜索留言"></label><button id="qCancel">取消</button></div>
+      <div id="list"><p id="none">正在连接…</p></div>
+      <form id="compose">
+        <div id="tgtRow" hidden></div>
+        <div class="crow">
+          <button type="button" id="tcChip" class="tc" title="点一下：这条留言带/不带时间码">00:00:00:00</button>
+          <textarea id="txt" rows="1" placeholder="写下你的留言…" aria-label="留言内容"></textarea>
+        </div>
+        <div id="attRow" hidden></div>
+        <div class="cbar">
+          <button type="button" class="ib" id="useT" aria-label="带时间码" aria-pressed="true" title="带时间码"></button>
+          <button type="button" class="ib" id="rng" aria-label="设结束点（一段区间）" aria-pressed="false" title="播到结束的位置再点，标一段区间"></button>
+          <button type="button" class="ib" id="attB" aria-label="添加截图" title="添加截图（也可以直接粘贴）"></button>
+          <input type="file" id="imgFile" accept="image/*" multiple hidden>
+          <span class="sp"></span>
+          <button id="send" type="submit" aria-label="发送"></button>
+        </div>
+        <p id="note" hidden></p>
+      </form>
+    </div>
+  </aside>
+</main>
+<div id="toast" role="status"></div>
+<dialog id="guide" aria-labelledby="gTitle">
+  <div class="g-head"><h2 id="gTitle">审片台 · 使用说明</h2><span class="g-by">Cutnote · made by <a href="https://github.com/bystarryshen/cutnote" target="_blank" rel="noopener">Starry Shen</a></span><button class="ib" id="gClose" aria-label="关闭">✕</button></div>
+  <nav class="g-toc">
+    <a href="#g1">界面布局</a><a href="#g2">在某个时间点留言</a><a href="#g3">针对某个元素留言</a><a href="#g3b">轨道</a><a href="#g4">截图</a><a href="#g5">留言状态</a><a href="#g6">筛选 · 排序 · 搜索</a><a href="#g7">文字稿</a><a href="#g8">播放条</a><a href="#g9">快捷键</a><a href="#g10">加新视频</a>
+  </nav>
+  <div class="g-body">
+    <section class="g-sec" id="g1"><h3><span class="n">1</span>界面布局</h3>
+      <div class="g-row"><div class="g-txt">
+        <p><b>① 视频预览</b>：审片用的小版本，画面上的字都看得清。</p>
+        <p><b>② 播放条</b>：进度条上有留言的位置会出现头像，下面是播放、循环、倍速、音量、时间码、文字稿和全屏。</p>
+        <p><b>③ 时间线</b>：按轨道拆开的剪辑结构（包装、信息板、花字、字幕、A-roll、SFX）。可以缩放、横向滚动，点空白处跳到那个时间。</p>
+        <p><b>④ 文字稿</b>：整条视频的台词，跟着播放走。</p>
+        <p><b>⑤ 全部留言</b>：所有留言的列表。</p>
+        <p><b>⑥ 写留言</b>：固定在右下角，随时可以写。</p>
+      </div><div><div class="g-fig"><div class="g-wire">
+        <div class="l"><div class="g-box vid"><span class="g-pin">1</span>视频</div><div class="g-box"><span class="g-pin">2</span>播放条</div><div class="g-box"><span class="g-pin">3</span>时间线 · 6 条轨道</div></div>
+        <div class="r"><div class="g-box"><span class="g-pin">4</span>文字稿</div><div class="g-box"><span class="g-pin">5</span>全部留言</div><div class="g-box"><span class="g-pin">6</span>写留言</div></div>
+      </div></div></div></div>
+    </section>
+    <section class="g-sec" id="g2"><h3><span class="n">2</span>在某个时间点留言</h3>
+      <div class="g-row"><div class="g-txt">
+        <ol><li>播放到想改的地方，按 <kbd>空格</kbd> 暂停。</li><li>点右下角的输入框（或按 <kbd>C</kbd>），黄色时间码会自动记下这一帧。</li><li>写完按 <kbd>Enter</kbd> 发送；<kbd>Shift</kbd>+<kbd>Enter</kbd> 换行。</li></ol>
+        <p><span class="g-ic"><i data-i="clock"></i></span> <b>时钟</b>：关掉时间码，写一条不针对具体时间的总体意见。点黄色时间码本身也能开关。</p>
+        <p><span class="g-ic"><i data-i="range"></i></span> <b>范围</b>：点一下定起点，视频会开始播；到终点再点一下，这条留言就针对一整段（比如 0:59 到 1:14 这一段节奏太慢）。</p>
+      </div><div><div class="g-fig">
+        <div class="g-comp"><span class="tcx">00:00:15:09</span><span class="pl">这里字幕和口型对不上</span>
+          <div class="bar"><span class="hl"><i data-i="clock"></i></span><span><i data-i="range"></i></span><span><i data-i="clip"></i></span><span class="sp"></span><span class="snd"><i data-i="send"></i></span></div></div>
+        <div class="g-comp" style="margin-top:8px"><span class="tcx">00:00:59:03 – 00:01:14:19</span><span class="pl">这一段可以剪短</span>
+          <div class="bar"><span><i data-i="clock"></i></span><span class="hl"><i data-i="range"></i></span><span><i data-i="clip"></i></span><span class="sp"></span><span class="snd"><i data-i="send"></i></span></div></div>
+        <div class="g-cap">上：单个时间点　下：一段范围</div>
+      </div></div></div>
+    </section>
+    <section class="g-sec" id="g3"><h3><span class="n">3</span>针对某个元素留言（花字、字幕、信息板……）</h3>
+      <div class="g-row"><div class="g-txt">
+        <ol><li>在时间线上<b>点一下那个块</b>，比如某个花字。视频会跳到它出现的位置，块会加上白框。</li><li>输入框上方出现绿色标签「针对 花字 · …」，这时写的留言就是针对这个元素的。</li><li>点标签右边的 <b>✕</b> 取消针对。</li></ol>
+        <p>有未完成留言的块，右上角会有一个<b>橙色小点</b>。点留言卡片上的绿色标签，时间线会闪一下对应的块。</p>
+      </div><div><div class="g-fig">
+        <div class="g-tl">
+          <span>花字</span><div class="g-ln"><div class="g-cl" style="left:4%;width:12%;background:var(--lime)">今年</div><div class="g-cl sel" style="left:30%;width:26%;background:var(--lime)">63 亿美金</div><div class="g-cl dot" style="left:66%;width:14%;background:var(--lime)">省流</div><div class="g-ph" style="left:34%"></div></div>
+          <span>字幕</span><div class="g-ln"><div class="g-cl" style="left:0;width:28%;background:#8f95a3">你有没有发现…</div><div class="g-cl" style="left:29%;width:30%;background:#8f95a3">63 亿美金的那个…</div><div class="g-cl" style="left:60%;width:30%;background:#8f95a3">所以我就…</div></div>
+          <span>A-roll</span><div class="g-ln"><div class="g-cl" style="left:0;width:48%;background:var(--blue)">镜头 1</div><div class="g-cl" style="left:49%;width:50%;background:var(--blue)">镜头 2</div></div>
+        </div>
+        <div class="g-comp" style="margin-top:12px"><span class="tgt" style="margin:0 0 6px">针对 花字 · 63 亿美金 <span style="opacity:.7">✕</span></span><br><span class="tcx">00:00:15:09</span><span class="pl">能不能和口播同时弹出？</span></div>
+        <div class="g-cap">白框 = 选中的块　橙点 = 这个块有未完成的留言</div>
+      </div></div></div>
+    </section>
+    <section class="g-sec" id="g3b"><h3><span class="n">4</span>轨道：自动匹配，也可以提意见</h3>
+      <div class="g-row"><div class="g-txt">
+        <p>轨道不用自己建。审片台的视频都来自 Claude 项目，Claude 会读这个视频的剪辑文件（剪辑计划、花字、字幕、音效、包装等），<b>自动匹配出该有的轨道</b>。每个视频的轨道可以不一样：没有音效的片子，SFX 轨道就是空的。</p>
+        <p><b>点左边的轨道名</b>，会弹出这条轨道的菜单：</p>
+        <ul><li><b>对整条轨道提意见</b>：留言针对整条轨道（标签显示「针对 花字 · 整条轨道」），默认不带时间码。</li><li><b>快捷建议</b>：改名、拆成两条、合并、漏了内容、不需要，点一下会帮你写好开头，补完发送就行。</li><li><b>隐藏这条轨道</b>：只是你这台设备上不显示，不影响数据。</li></ul>
+        <p>时间线右上角的 <b>轨道 ▾</b>：勾选显示哪些轨道，最下面的 <b>建议改动轨道</b> 可以提任何轨道上的改动：新增（比如 BGM、转场）、删掉、合并、拆分、改名、换顺序，点一下会帮你写好开头。</p>
+        <p>Claude 处理这些留言时会直接改轨道，改好标成已完成。</p>
+      </div><div><div class="g-fig" style="display:flex;gap:10px;align-items:flex-start">
+        <div style="width:70px;display:grid;gap:2px;font-size:11.5px;color:#c9cdd6">
+          <div style="padding:5px 6px;display:flex;gap:6px;align-items:center"><i style="width:8px;height:8px;border-radius:2px;background:var(--vio)"></i>包装</div>
+          <div style="padding:5px 6px;display:flex;gap:6px;align-items:center;background:#ffffff14;border-radius:4px;color:#fff"><i style="width:8px;height:8px;border-radius:2px;background:var(--lime)"></i>花字</div>
+          <div style="padding:5px 6px;display:flex;gap:6px;align-items:center"><i style="width:8px;height:8px;border-radius:2px;background:#8f95a3"></i>字幕</div>
+          <div style="padding:5px 6px;display:flex;gap:6px;align-items:center"><i style="width:8px;height:8px;border-radius:2px;background:var(--teal)"></i>SFX</div>
+        </div>
+        <div class="g-menu" style="width:220px"><h5 style="color:var(--ink);font-size:12px;font-weight:600">花字</h5><div style="color:var(--dim);font-size:11px;padding-top:0">22 个片段 · 由 Claude 按项目文件自动匹配</div>
+          <div><i data-i="target"></i>对整条轨道提意见</div>
+          <div style="flex-wrap:wrap;gap:4px"><span class="badge" style="border:1px solid #3a3f4c">改名</span><span class="badge" style="border:1px solid #3a3f4c">拆成两条</span><span class="badge" style="border:1px solid #3a3f4c">合并</span><span class="badge" style="border:1px solid #3a3f4c">漏了内容</span><span class="badge" style="border:1px solid #3a3f4c">不需要</span></div>
+          <div style="border-top:1px solid #343947;margin-top:4px;padding-top:6px">隐藏这条轨道</div></div>
+      </div><div class="g-cap">点轨道名 → 弹出这条轨道的菜单</div></div></div>
+    </section>
+    <section class="g-sec" id="g4"><h3><span class="n">5</span>截图和图片</h3>
+      <div class="g-row"><div class="g-txt">
+        <p>截好屏（<kbd>⌘</kbd><kbd>⌃</kbd><kbd>⇧</kbd><kbd>4</kbd> 截到剪贴板）后，在输入框里直接 <kbd>⌘V</kbd> 粘贴，图片会出现在输入框下方。</p>
+        <p>也可以点 <span class="g-ic"><i data-i="clip"></i></span> 选图片文件，或者把图片拖到页面上。回复里也能贴图。</p>
+        <p>留言里的图点一下放大查看。筛选里的「有附件」可以只看带图的留言。</p>
+      </div><div><div class="g-fig">
+        <div class="g-comp"><span class="tcx">00:01:02:11</span><span class="pl">参考这个排版</span><br><span class="shot"></span>
+          <div class="bar"><span><i data-i="clock"></i></span><span><i data-i="range"></i></span><span class="hl"><i data-i="clip"></i></span><span class="sp"></span><span class="snd"><i data-i="send"></i></span></div></div>
+      </div></div></div>
+    </section>
+    <section class="g-sec" id="g5"><h3><span class="n">6</span>留言状态：Claude 怎么处理你的留言</h3>
+      <div class="g-row"><div class="g-txt">
+        <p><b>未完成</b>：你刚发出的留言，Claude 还没处理。</p>
+        <p><b>已完成</b>：Claude 改好了，留言变暗，打上绿色「已完成」。</p>
+        <p><b>需要你决定</b>：Claude 有问题要问你（比如两种改法选哪个），左边有红边和红色标记。</p>
+        <p>你在任何留言下<b>回复</b>，它都会自动回到「未完成」，Claude 下次会再看。鼠标移到卡片上，右上角可以手动标完成、编辑或删除。</p>
+        <p>改完一轮后，在 Claude 对话里说「去看审片台的留言」，Claude 就会逐条处理。</p>
+      </div><div><div class="g-fig">
+        <div class="g-card"><span class="a"><img data-me alt=""></span><b>我</b><span class="tc" style="color:var(--dim)">#1</span><span class="t">这个花字能不能早一点出来？</span></div>
+        <div class="g-card att"><span class="a"><i data-i="claude"></i></span><b>Claude</b><span class="badge att"><i data-i="flag"></i>需要你决定</span><span class="t">加一行还是换一张图？</span></div>
+        <div class="g-card dn"><span class="a"><img data-me alt=""></span><b>我</b><span class="badge done">已完成</span><span class="t">去掉暂停那个花字</span></div>
+        <div class="g-flow"><span class="badge" style="background:#ffffff14">未完成</span><span class="arr">→ Claude 改好 →</span><span class="badge done">已完成</span></div>
+        <div class="g-flow"><span class="badge att">需要你决定</span><span class="arr">→ 你回复 →</span><span class="badge" style="background:#ffffff14">未完成</span></div>
+      </div></div></div>
+    </section>
+    <section class="g-sec" id="g6"><h3><span class="n">7</span>筛选 · 排序 · 搜索</h3>
+      <div class="g-row"><div class="g-txt">
+        <p><span class="g-ic"><i data-i="filter"></i></span> <b>筛选</b>：已完成、未完成、需要你决定、有附件，可以多选，后面的数字是条数。图标变亮说明正在筛选，点「清除筛选」恢复。</p>
+        <p><span class="g-ic"><i data-i="sort"></i></span> <b>排序</b>：按时间码、最早、最新，或按完成状态。</p>
+        <p><span class="g-ic"><i data-i="search"></i></span> <b>搜索</b>：搜留言、回复和目标元素的文字，命中的字会高亮。点「取消」退出。</p>
+        <p><span class="g-ic"><i data-i="more"></i></span> <b>更多</b>：复制全部留言或只复制未完成的，方便贴到别处。</p>
+      </div><div><div class="g-fig" style="display:flex;gap:10px;flex-wrap:wrap">
+        <div class="g-menu"><h5>筛选</h5><div><i data-i="check"></i>已完成<span class="cnt">1</span></div><div><i data-i="circle"></i>未完成<span class="cnt">1</span></div><div><span style="color:var(--warn);display:grid"><i data-i="flag"></i></span>需要你决定<span class="cnt">1</span></div><div><i data-i="clip"></i>有附件<span class="cnt">0</span></div></div>
+        <div class="g-menu"><h5>排序</h5><div style="color:var(--acc2)">✓ 时间码</div><div>最早</div><div>最新</div><div>完成状态</div></div>
+      </div></div></div>
+    </section>
+    <section class="g-sec" id="g7"><h3><span class="n">8</span>文字稿</h3>
+      <div class="g-row"><div class="g-txt">
+        <p>点播放条右下角的 <span class="g-ic"><i data-i="cc"></i></span> 打开或收起文字稿。</p>
+        <p>播放时，当前这句会高亮并自动滚到中间。点任何一句，视频跳到那里。</p>
+        <p>自己滚动文字稿时，自动跟随会暂停，下方出现 <b>「↓ 回到当前位置」</b>，点一下恢复跟随。</p>
+        <p>文字稿和留言之间有一条<b>拖动条</b>：上下拖改变两块的高度，双击恢复默认。高度会记住。</p>
+      </div><div><div class="g-fig">
+        <div class="g-tx"><div><i>0:12</i>we have data leak 了</div><div><i>0:13</i>还有那个</div><div class="on"><i>0:14</i>63 亿美金的那个加密资产盗窃的事儿</div><div><i>0:19</i>所以我就上个周末</div><div><i>0:20</i>research 了一下</div><span class="sy">↓ 回到当前位置</span><span class="grip"></span></div>
+        <div class="g-cap">紫色 = 正在播的那句　底部紫条 = 拖动调整高度</div>
+      </div></div></div>
+    </section>
+    <section class="g-sec" id="g8"><h3><span class="n">9</span>播放条</h3>
+      <div class="g-row"><div class="g-txt">
+        <p>进度条下的<b>头像</b>是留言位置：你的 Claude 头像是你的留言，橙色的是 Claude 的。红圈 = 需要你决定，变暗 = 已完成。点头像跳到那条留言。</p>
+        <p><b>1.0x</b>：点开是倍速滑杆，0.25x 到 1.75x。</p>
+        <p><b>中间的时间码</b>：旁边的小箭头可以换显示方式（时:分:秒:帧 / 秒 / 帧数）。</p>
+        <p>右边只有 <span class="g-ic"><i data-i="cc"></i></span> 文字稿和 <span class="g-ic"><i data-i="fs"></i></span> 全屏。</p>
+      </div><div><div class="g-fig">
+        <div class="g-pb"><div class="rl"><div class="fl"></div></div>
+          <div class="avr"><span style="left:12%"><img data-me alt=""></span><span class="at" style="left:30%"><i data-i="claude"></i></span><span style="left:84%;opacity:.5"><img data-me alt=""></span></div>
+          <div class="ct"><i data-i="play"></i><i data-i="loop"></i><b style="font-size:12px">1.0x</b><i data-i="vol"></i><span class="sp"></span><span class="tcn tc">00:00:15:09</span><span class="sp"></span><i data-i="cc"></i><i data-i="fs"></i></div></div>
+        <div class="g-rate"><span>0.25x</span><span class="tr"></span><span>1.75x</span></div>
+      </div></div></div>
+    </section>
+    <section class="g-sec" id="g9"><h3><span class="n">10</span>快捷键</h3>
+      <div class="g-k">
+        <span><kbd>空格</kbd> / <kbd>K</kbd></span><span>播放 / 暂停</span>
+        <span><kbd>←</kbd> <kbd>→</kbd></span><span>后退 / 前进 1 秒，按住 <kbd>Shift</kbd> 是 5 秒</span>
+        <span><kbd>,</kbd> <kbd>.</kbd></span><span>后退 / 前进一帧</span>
+        <span><kbd>C</kbd></span><span>跳到输入框写留言</span>
+        <span><kbd>N</kbd> <kbd>P</kbd></span><span>跳到下一条 / 上一条留言</span>
+        <span><kbd>Enter</kbd></span><span>发送（<kbd>Shift</kbd>+<kbd>Enter</kbd> 换行，<kbd>Esc</kbd> 离开输入框）</span>
+        <span><kbd>⌘V</kbd></span><span>在输入框里粘贴截图</span>
+        <span><kbd>⌘</kbd> + 滚轮</span><span>缩放时间线</span>
+      </div>
+    </section>
+    <section class="g-sec" id="g10"><h3><span class="n">11</span>加新视频</h3>
+      <div class="g-txt">
+        <p><b>在 Claude 里用</b>（页面发布成 Claude artifact）：页面上没有上传按钮，在 <b>Claude 对话里说一声</b>就行，比如「把新视频 v2 加到审片台」。Claude 会在后台：</p>
+        <ul><li>压一个审片用的小版本上传（原片太大传不上来）；</li><li>从剪辑工程里拆出时间线轨道和文字稿；</li><li>接到这个页面，左上角的下拉框里就能切换。</li></ul>
+        <p><b>直接用浏览器打开</b>（比如 GitHub Pages 上的版本）：右上角会出现 <b>添加视频</b> 和 <b>导入轨道</b>。视频、轨道和留言都只存在你这台电脑的这个浏览器里，不会上传。轨道用一个 JSON 文件导入，格式见 GitHub 仓库里的 <code>example-tracks.json</code>；没有轨道也能照常按时间点留言。想把留言发给别人，用留言列表右上角 ⋯ 里的「复制全部留言」。</p>
+        <p>同一条片子出了新版本，留言会按视频分开保存。</p>
+      </div>
+    </section>
+  </div>
+</dialog>
+
+<div id="lb" hidden><img alt="截图大图"></div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const ME_IMG='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" fill="#3a3f4c"/><circle cx="16" cy="12.5" r="5.5" fill="#8f95a3"/><path d="M5 30c1.5-6 6-9 11-9s9.5 3 11 9z" fill="#8f95a3"/></svg>');
+const I={
+ play:'<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12.5-7.5z"/></svg>',
+ pause:'<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4.5" width="4" height="15" rx="1"/><rect x="14" y="4.5" width="4" height="15" rx="1"/></svg>',
+ loop:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 014-4h12"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 01-4 4H4"/></svg>',
+ vol:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12" stroke-linecap="round"/></svg>',
+ mute:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9.5l5 5M22 9.5l-5 5"/></svg>',
+ cc:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M10.5 10.2a2.3 2.3 0 100 3.6M17 10.2a2.3 2.3 0 100 3.6" stroke-linecap="round"/></svg>',
+ fs:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
+ caret:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>',
+ filter:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M7.5 9h9M9 12.5h6M10.5 16h3"/></svg>',
+ sort:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 6h16M4 10h12M4 14h9M4 18h6"/></svg>',
+ search:'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="7"/><path d="M16 16l5 5"/></svg>',
+ more:'<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>',
+ clock:'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+ range:'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5v14M20 5v14M8 12h8M10 9.5L7.5 12 10 14.5M14 9.5l2.5 2.5-2.5 2.5"/></svg>',
+ clip:'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 11.5l-8.3 8.3a5 5 0 01-7-7l8.6-8.6a3.3 3.3 0 014.7 4.7l-8.6 8.6a1.7 1.7 0 01-2.4-2.4l7.9-7.9"/></svg>',
+ send:'<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M3 11.2L21 3l-8.2 18-2.3-7.5z"/></svg>',
+ check:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M8 12.3l2.7 2.7L16 9.5"/></svg>',
+ checkF:'<svg width="17" height="17" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M8 12.3l2.7 2.7L16 9.5" fill="none" stroke="#15171d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+ circle:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9.5"/></svg>',
+ flag:'<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M5 2h2v20H5zM8 3h11l-2.5 4.5L19 12H8z"/></svg>',
+ target:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="7" width="18" height="10" rx="2"/><path d="M8 7v10" /></svg>',
+ help:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.3-2.4 3.6"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg>',
+ claude:'<svg viewBox="0 0 32 32"><rect width="32" height="32" fill="#d97757"/><g stroke="#fff4ec" stroke-width="2.6" stroke-linecap="round"><path d="M16 7v18M7 16h18M9.6 9.6l12.8 12.8M22.4 9.6L9.6 22.4"/></g></svg>'
+};
+const PIC={me:`<img src="${ME_IMG}" alt="">`,claude:I.claude};
+let userCap=null,myId=null,myAv=ME_IMG;const prof={};
+const imgTag=u=>`<img src="${esc(u)}" alt="">`;
+const picFor=o=>o.by==='claude'?I.claude:imgTag((o.uid&&prof[o.uid])||myAv);
+async function resolveProfiles(){if(!userCap)return;const ids=[...new Set(comments.flatMap(c=>[c.uid,...(c.replies||[]).map(r=>r.uid)]).filter(Boolean))];if(!ids.length)return;
+  const ps=await userCap.profiles(ids);let ch=false;ids.forEach(id=>{const u=ps[id]?.avatarUrl;if(u&&prof[id]!==u){prof[id]=u;ch=true}});if(ch){renderList();renderAvatars()}}
+const NAME={me:'我',claude:'Claude'};
+const v=$('v'),vsel=$('vsel'),txt=$('txt'),list=$('list'),tx=$('tx');
+const MAX=32*1024*1024,FPS=30;
+const kColor=(tr,vid)=>{if(!tr||tr==='_all')return '#a59bff';const E=edits[vid||cur];const t=E?.tracks.find(x=>x.id===tr);return t?KIND_COLOR[t.kind]||'#a59bff':'#a59bff'};
+const KIND_COLOR={video:'#5b8cff',sub:'#8a90a0',text:'#c8ff3d',gfx:'#b98cff',pkg:'#6d6690',audio:'#3fc7ad'};
+let db=null,assets=null,videos=[],comments=[],edits={},cur=null,loaded=false;
+const expanded=new Set(),expandedR=new Set();let sel=null,zoom=1,follow=true,ccOn=true,tcFmt='tc',filters=new Set(),sortBy='tc',query='',activeId=null,replyFor=null,editing=null,pending=false,menuFor=null;
+let capT=null,useT=true,endT=null,att=[],relinkFor=null,txActive=-1;
+const local={};
+const LS=(k,d)=>{try{const x=localStorage.getItem('rv2.'+k);return x==null?d:JSON.parse(x)}catch(e){return d}};
+const SS=(k,x)=>{try{localStorage.setItem('rv2.'+k,JSON.stringify(x))}catch(e){}};
+ccOn=LS('cc',true);tcFmt=LS('fmt','tc');sortBy=LS('sort','tc');filters=new Set(LS('f',[]));
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const p2=n=>String(n).padStart(2,'0');
+function fmt(s,f=tcFmt){s=Math.max(0,+s||0);if(f==='fr')return String(Math.round(s*FPS));if(f==='s')return s.toFixed(2)+'s';
+  const fr=Math.floor(s*FPS+1e-6),h=Math.floor(fr/(3600*FPS)),m=Math.floor(fr/(60*FPS))%60,sec=Math.floor(fr/FPS)%60;return `${p2(h)}:${p2(m)}:${p2(sec)}:${p2(fr%FPS)}`}
+const mmss=s=>{s=Math.max(0,s|0);return Math.floor(s/60)+':'+p2(s%60)};
+const span=c=>c.t==null?'':fmt(c.t)+(c.end!=null?' – '+fmt(c.end):'');
+const mb=b=>(b/1048576).toFixed(1)+' MB';
+const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),2800)};
+const note=m=>{const n=$('note');n.hidden=!m;n.textContent=m||''};
+const vid=()=>videos.find(x=>x.id===cur);
+const ed=()=>edits[cur]||null;
+const dur=()=>isFinite(v.duration)&&v.duration>0?v.duration:(ed()?.duration||vid()?.duration||0);
+const ago=iso=>{const d=(Date.now()-new Date(iso))/1000;if(!(d>=0))return '';if(d<60)return '刚刚';if(d<3600)return Math.floor(d/60)+' 分钟前';if(d<86400)return Math.floor(d/3600)+' 小时前';if(d<172800)return '昨天';const t=new Date(iso);return (t.getMonth()+1)+'月'+t.getDate()+'日'};
+const norm=c=>({...c,status:c.status||(c.done?'done':'open'),replies:Array.isArray(c.replies)?c.replies:(c.reply?[{by:'claude',text:c.reply,at:c.updatedAt||c.createdAt}]:[]),att:Array.isArray(c.att)?c.att:[]});
+const mine=()=>comments.filter(c=>c.video===cur);
+const numbered=()=>{const cs=mine().slice().sort((a,b)=>(a.createdAt||'').localeCompare(b.createdAt||''));const m={};cs.forEach((c,i)=>m[c.id]=i+1);return m};
+const byT=(a,b)=>(a.t??-1)-(b.t??-1)||(a.createdAt||'').localeCompare(b.createdAt||'');
+const localURL={};const blob=id=>localURL[id]||'/_blob/'+encodeURIComponent(id);
+const findClip=(tr,id)=>{const t=ed()?.tracks.find(x=>x.id===tr);return t?{track:t,clip:t.clips.find(c=>c.id===id)}:null};
+
+/* static icons */
+$('loop').innerHTML=I.loop;$('cc').innerHTML=I.cc;$('fs').innerHTML=I.fs;$('tcFmtBtn').innerHTML=I.caret;
+$('fBtn').innerHTML=I.filter;$('sBtn').innerHTML=I.sort;$('qBtn').innerHTML=I.search;$('mBtn').innerHTML=I.more;$('qIco').innerHTML=I.search;
+$('useT').innerHTML=I.clock;$('rng').innerHTML=I.range;$('attB').innerHTML=I.clip;$('send').innerHTML=I.send;
+$('rticks').innerHTML=[0.25,0.5,0.75,1,1.25,1.5,1.75].map(r=>`<button data-r="${r}">${r===1?'1.0':r}</button>`).join('');
+
+/* ---------- videos ---------- */
+function renderVideos(){
+  const keep=cur;
+  vsel.innerHTML=videos.length?videos.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}${x.assetId?'':'（本机）'}</option>`).join(''):'<option value="">还没有视频</option>';
+  if(keep&&videos.some(x=>x.id===keep))vsel.value=keep;
+}
+function selectVideo(id){
+  cur=id||null;SS('v',cur);if(cur)vsel.value=cur;
+  if(sel&&sel.prevUseT!=null)useT=sel.prevUseT;sel=null;capT=null;endT=null;replyFor=null;txActive=-1;follow=true;
+  const x=vid();$('empty').hidden=!!x;$('relink').hidden=true;
+  if(!x){v.removeAttribute('src');v.load();renderAll();return}
+  const src=x.assetId?blob(x.assetId):local[x.id];
+  if(src){if(v.getAttribute('src')!==src){v.src=src;v.load()}}
+  else{v.removeAttribute('src');v.load();relinkFor=x.id;$('relinkMsg').textContent=`「${x.name}」的视频文件找不到了。${LOCAL?'点「添加视频」重新选同一个文件，留言都还在。':'在 Claude 对话里说一声，Claude 会重新接上，留言都还在。'}`;$('relink').hidden=false}
+  renderAll();
+}
+function renderAll(){buildTimeline();buildTranscript();renderList();renderAvatars();renderComposer();tick()}
+
+/* ---------- playbar ---------- */
+function tick(){
+  const d=dur(),t=v.currentTime||0,p=d?Math.min(100,t/d*100):0;
+  $('fill').style.width=p+'%';$('knob').style.left=p+'%';
+  $('tcNow').textContent=fmt(t);
+  $('prog').setAttribute('aria-valuenow',Math.round(t));
+  if($('play').dataset.p!==String(v.paused)){$('play').dataset.p=v.paused;$('play').innerHTML=v.paused?I.play:I.pause;$('play').setAttribute('aria-label',v.paused?'播放':'暂停')}
+  movePlayhead(t);updateTranscript(t);
+  if(capT==null)$('tcChip').textContent=useT?fmt(t)+(endT!=null?' – '+fmt(endT):''):'不带时间码';
+  const cs=mine().filter(c=>c.t!=null).sort(byT);let a=null;for(const c of cs){if(c.t<=t+.04)a=c.id;else break}
+  if(a!==activeId){activeId=a;list.querySelectorAll('.c').forEach(n=>n.classList.toggle('on',n.dataset.id===a))}
+}
+let raf=0;const loopTick=()=>{tick();if(!v.paused)raf=requestAnimationFrame(loopTick)};
+v.addEventListener('play',()=>{if(!txt.value.trim()&&!sel){capT=null;endT=null;renderComposer()}cancelAnimationFrame(raf);raf=requestAnimationFrame(loopTick)});
+['pause','seeked','timeupdate','loadedmetadata'].forEach(ev=>v.addEventListener(ev,tick));
+v.addEventListener('loadedmetadata',async()=>{buildTimeline();renderAvatars();const x=vid();if(db&&x&&isFinite(v.duration)&&Math.abs((x.duration||0)-v.duration)>.5){try{await db.doc('videos/'+x.id).update({duration:+v.duration.toFixed(2)})}catch(e){}}});
+v.addEventListener('error',()=>{if(v.getAttribute('src'))toast('这个视频浏览器放不了，试试 MP4（H.264）')});
+v.addEventListener('volumechange',()=>{$('mute').innerHTML=v.muted?I.mute:I.vol;$('mute').setAttribute('aria-label',v.muted?'取消静音':'静音')});
+$('mute').innerHTML=I.vol;
+const seek=t=>{const d=dur();if(!d)return;v.currentTime=Math.max(0,Math.min(d-0.001,t));tick()};
+const toggle=()=>{if(!v.getAttribute('src'))return;v.paused?v.play().catch(()=>{}):v.pause()};
+$('play').onclick=toggle;v.addEventListener('click',toggle);
+$('loop').onclick=()=>{v.loop=!v.loop;$('loop').setAttribute('aria-pressed',v.loop)};
+$('mute').onclick=()=>{v.muted=!v.muted};
+$('fs').onclick=()=>{const w=$('vwrap');(document.fullscreenElement?document.exitFullscreen():w.requestFullscreen?.())?.catch?.(()=>toast('这个窗口不允许全屏'))};
+const progX=x=>{const r=$('prog').getBoundingClientRect();return Math.max(0,Math.min(1,(x-r.left)/r.width))*dur()};
+let pdrag=false;
+$('prog').addEventListener('pointerdown',e=>{pdrag=true;$('prog').setPointerCapture(e.pointerId);seek(progX(e.clientX))});
+$('prog').addEventListener('pointermove',e=>{const t=progX(e.clientX);const h=$('hov');h.hidden=false;h.textContent=fmt(t);h.style.left=(t/(dur()||1)*100)+'%';if(pdrag)seek(t)});
+$('prog').addEventListener('pointerleave',()=>$('hov').hidden=true);
+$('prog').addEventListener('pointerup',()=>pdrag=false);
+$('prog').addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();e.stopPropagation();seek(v.currentTime+(e.key==='ArrowLeft'?-1:1)*(e.shiftKey?5:1))}});
+function renderAvatars(){
+  const d=dur();
+  if(!d){$('avs').innerHTML='';return}
+  const W=$('avs').clientWidth||800,cs=mine().filter(c=>c.t!=null).sort(byT),G=[];
+  for(const c of cs){const x=c.t/d*W,g=G[G.length-1];if(g&&x-g.x<16)g.items.push(c);else G.push({x,items:[c]})}
+  $('avs').innerHTML=G.map(g=>{const c=g.items.find(x=>norm(x).status==='attention')||g.items.find(x=>norm(x).status!=='done')||g.items[0],n=norm(c),k=g.items.length;
+    const all=g.items.every(x=>norm(x).status==='done');
+    return `<button class="av${all?' done':''}${g.items.some(x=>norm(x).status==='attention')?' att':''}${k>1?' grp':''}" data-id="${esc(g.items[0].id)}" style="left:${Math.min(100,g.items[0].t/d*100)}%" title="${esc(k>1?k+' 条留言 · '+fmt(g.items[0].t)+' – '+fmt(g.items[k-1].t):fmt(c.t)+'  '+c.text)}" aria-label="跳到留言 ${esc(fmt(g.items[0].t))}${k>1?'（'+k+' 条）':''}">${picFor(c)}${k>1?`<span class="cnt">${k>99?'99+':k}</span>`:''}</button>`}).join('');
+}
+$('avs').addEventListener('click',e=>{const b=e.target.closest('.av');if(b)jumpTo(b.dataset.id)});
+/* rate */
+const pops=['ratePop','tcPop','fMenu','sMenu','mMenu','trkMenu','trkAll'];
+const syncPops=()=>{$('rateBtn').setAttribute('aria-expanded',!$('ratePop').hidden);['fBtn','sBtn','mBtn'].forEach(b=>$(b).classList.toggle('on',!$(b[0]+'Menu').hidden||(b==='fBtn'&&filters.size>0)))};
+const closePops=()=>{pops.forEach(p=>$(p).hidden=true);syncPops()};
+const togglePop=(id,render)=>{const p=$(id);const show=p.hidden;closePops();if(show){render&&render();p.hidden=false}syncPops()};
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('.pop,#rateBtn,#tcFmtBtn,#fBtn,#sBtn,#mBtn,#trkBtn,.gut .trk'))closePops()});
+$('rateBtn').onclick=()=>togglePop('ratePop');
+const setRate=r=>{v.playbackRate=r;$('rate').value=r;$('rateBtn').textContent=(r===1?'1.0':r)+'x'};
+$('rate').oninput=()=>setRate(+$('rate').value);
+$('rticks').onclick=e=>{const b=e.target.closest('[data-r]');if(b)setRate(+b.dataset.r)};
+$('tcFmtBtn').onclick=()=>togglePop('tcPop',()=>{$('tcPop').innerHTML='<h4>时间显示</h4>'+[['tc','时:分:秒:帧'],['s','秒'],['fr','帧数']].map(([k,l])=>`<button class="mi" data-k="${k}">${l}${tcFmt===k?'<span class="chk">✓</span>':''}</button>`).join('')});
+$('tcPop').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;tcFmt=b.dataset.k;SS('fmt',tcFmt);closePops();renderList();renderAvatars();tick()};
+
+/* ---------- timeline ---------- */
+function buildTimeline(){const t=performance.now();const r=buildTimeline_();window.__bt=Math.round(performance.now()-t);return r}
+function buildTimeline_(){
+  const E=ed(),d=dur(),lanes=$('lanes'),gut=$('gut');
+  if(!E){
+    gut.innerHTML='<div class="rp"></div><div><i style="background:#5b8cff"></i>视频</div>';
+    lanes.innerHTML=d?`<div class="lane"><div class="clip k-video" data-tr="_" data-id="_" style="left:0;width:100%">${esc(vid()?.name||'')}</div></div><div class="lane"><span class="empty">这个视频还没有分轨数据：跟 Claude 说一声，它会把工程里的轨道导进来</span></div>`:'';
+    $('tlInfo').textContent='';$('trkInfo').innerHTML='';
+  }else{
+    const hid=hiddenTracks(),TR=E.tracks.filter(t=>!hid.has(t.id));
+    const trHas=new Set(mine().filter(c=>c.target&&c.target.id==='*'&&norm(c).status!=='done').map(c=>c.target.track));
+    gut.innerHTML='<div class="rp"></div>'+TR.map(t=>`<button type="button" class="trk${trHas.has(t.id)?' has':''}" data-tr="${esc(t.id)}" title="${esc(t.name)}：点一下给这条轨道提意见或隐藏"><i style="background:${KIND_COLOR[t.kind]||'#888'}"></i>${esc(t.name)}</button>`).join('');
+    const has=new Set(mine().filter(c=>c.target&&norm(c).status!=='done').map(c=>c.target.track+'/'+c.target.id));
+    lanes.innerHTML=TR.map(t=>`<div class="lane" data-tr="${esc(t.id)}">${t.clips.length?t.clips.map(c=>`<div class="clip k-${t.kind}${has.has(t.id+'/'+c.id)?' has':''}${sel&&sel.track===t.id&&sel.id===c.id?' sel':''}" data-tr="${esc(t.id)}" data-id="${esc(c.id)}" style="left:${c.t0/E.duration*100}%;width:calc(${(c.t1-c.t0)/E.duration*100}% - 1px)" title="${esc(t.name+' · '+(c.full||c.label)+'\n'+fmt(c.t0)+' – '+fmt(c.t1))}">${esc(c.label)}</div>`).join(''):`<span class="empty">这条片子没有${esc(t.name)}</span>`}</div>`).join('');
+    $('tlInfo').textContent=' · '+E.tracks.length+' 条轨道';$('tlInfo').title='Claude 按这个视频的项目文件自动匹配的轨道'+(E.source?'：'+E.source:'');
+    $('trkInfo').innerHTML=hid.size?` · 隐藏了 ${hid.size} 条 <button type="button" id="trkShowAll">全部显示</button>`:'';
+  }
+  layoutTimeline();
+}
+const gw=()=>$('gut').offsetWidth||0;
+function layoutTimeline(){
+  const sc=$('tlsc'),W=Math.max(200,(sc.clientWidth-gw())*zoom);$('tlin').style.width=W+'px';
+  const d=ed()?.duration||dur();const r=$('ruler');
+  if(!d){r.innerHTML='';return}
+  const pps=W/d,steps=[.5,1,2,5,10,15,30,60,120];const st=steps.find(s=>s*pps>=64)||300;
+  let h='';for(let t=0;t<=d;t+=st)h+=`<span style="left:${t/d*100}%">${st<1?t.toFixed(1):mmss(t)}</span>`;
+  r.innerHTML=h;movePlayhead(v.currentTime||0,true);
+}
+function movePlayhead(t,force){
+  const d=ed()?.duration||dur();if(!d)return;const W=$('tlin').offsetWidth,x=t/d*W;$('ph').style.left=x+'px';
+  const sc=$('tlsc');if(zoom>1&&(!v.paused||force)){const vw=sc.clientWidth-gw();if(x<sc.scrollLeft+20||x>sc.scrollLeft+vw-40)sc.scrollLeft=x-vw*.25}
+}
+new ResizeObserver(()=>layoutTimeline()).observe($('tlsc'));
+new ResizeObserver(()=>renderAvatars()).observe($('avs'));
+const setZoom=z=>{const sc=$('tlsc'),d=ed()?.duration||dur()||1;const vw=sc.clientWidth-gw(),tc=(sc.scrollLeft+vw/2)/$('tlin').offsetWidth*d;zoom=Math.max(1,Math.min(24,z));$('zoom').value=zoom;layoutTimeline();sc.scrollLeft=tc/d*$('tlin').offsetWidth-vw/2};
+$('zoom').oninput=()=>setZoom(+$('zoom').value);
+$('zin').onclick=()=>setZoom(zoom*1.6);$('zout').onclick=()=>setZoom(zoom/1.6);
+$('tlsc').addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey){e.preventDefault();setZoom(zoom*(e.deltaY<0?1.15:1/1.15))}},{passive:false});
+const tlT=x=>{const r=$('tlin').getBoundingClientRect(),d=ed()?.duration||dur();return Math.max(0,Math.min(1,(x-r.left)/r.width))*d};
+let tdrag=false;
+$('tlin').addEventListener('pointerdown',e=>{
+  const c=e.target.closest('.clip');
+  if(c&&c.dataset.tr!=='_'){selectClip(c.dataset.tr,c.dataset.id,true);return}
+  if(e.target.closest('#ruler')){tdrag=true;$('tlin').setPointerCapture(e.pointerId)}
+  seek(tlT(e.clientX));
+});
+$('tlin').addEventListener('pointermove',e=>{if(tdrag)seek(tlT(e.clientX))});
+$('tlin').addEventListener('pointerup',()=>tdrag=false);
+function selectClip(tr,id,fromTl){
+  const f=findClip(tr,id);if(!f||!f.clip)return;
+  if(sel&&sel.track===tr&&sel.id===id&&fromTl){clearSel();return}
+  if(sel&&sel.prevUseT!=null)useT=sel.prevUseT;
+  sel={track:tr,id,trackName:f.track.name,label:f.clip.full||f.clip.label,t0:f.clip.t0,t1:f.clip.t1};
+  v.pause();const t=v.currentTime;if(t<f.clip.t0||t>=f.clip.t1)seek(f.clip.t0+Math.min(0.3,(f.clip.t1-f.clip.t0)/2));
+  capT=v.currentTime;endT=null;
+  document.querySelectorAll('.clip.sel').forEach(n=>n.classList.remove('sel'));
+  document.querySelectorAll(`.clip[data-tr="${CSS.escape(tr)}"][data-id="${CSS.escape(id)}"]`).forEach(n=>n.classList.add('sel'));
+  renderComposer();if(fromTl&&matchMedia('(pointer:fine)').matches)txt.focus({preventScroll:true});
+}
+function clearSel(){if(sel&&sel.prevUseT!=null)useT=sel.prevUseT;sel=null;document.querySelectorAll('.clip.sel').forEach(n=>n.classList.remove('sel'));renderComposer()}
+function flashClip(tr,id){if(id==='*'){const g=document.querySelector(`.gut .trk[data-tr="${CSS.escape(tr)}"]`);if(g){g.classList.remove('flash');void g.offsetWidth;g.classList.add('flash')}return}const n=document.querySelector(`.clip[data-tr="${CSS.escape(tr)}"][data-id="${CSS.escape(id)}"]`);if(!n)return;const sc=$('tlsc');if(zoom>1)sc.scrollLeft=n.offsetLeft-sc.clientWidth*.3;n.classList.remove('flash');void n.offsetWidth;n.classList.add('flash')}
+
+
+function prepEdits(E){if(!E.transcript&&E.transcriptFrom){const t=E.tracks.find(x=>x.id===E.transcriptFrom);E.transcript=t?t.clips.map(c=>({t0:c.t0,t1:c.t1,text:c.full||c.label,sp:c.speaker})):[]}}
+
+/* timeline height + vertical scroll */
+(()=>{const tl=$('tl'),g=$('tlGrip'),sc=$('tlsc'),gut=$('gut');
+ const clamp=h=>Math.max(120,Math.min(h,innerHeight*0.72));
+ const apply=h=>{tl.style.height=h==null?'':clamp(h)+'px';layoutTimeline()};
+ let cur=LS('tlH',null);if(cur!=null)apply(cur);
+ g.addEventListener('pointerdown',e=>{e.preventDefault();g.setPointerCapture(e.pointerId);g.classList.add('drag');document.body.classList.add('rsz');
+  const y0=e.clientY,h0=tl.getBoundingClientRect().height;
+  const mv=ev=>{cur=clamp(h0-(ev.clientY-y0));apply(cur)};
+  const up=()=>{g.removeEventListener('pointermove',mv);g.removeEventListener('pointerup',up);g.removeEventListener('pointercancel',up);g.classList.remove('drag');document.body.classList.remove('rsz');if(cur!=null)SS('tlH',Math.round(cur))};
+  g.addEventListener('pointermove',mv);g.addEventListener('pointerup',up);g.addEventListener('pointercancel',up)});
+ g.addEventListener('dblclick',()=>{cur=null;apply(null);SS('tlH',null)});
+ g.addEventListener('keydown',e=>{if(e.key!=='ArrowUp'&&e.key!=='ArrowDown')return;e.preventDefault();e.stopPropagation();cur=clamp(tl.getBoundingClientRect().height+(e.key==='ArrowUp'?24:-24));apply(cur);SS('tlH',Math.round(cur))});
+})();
+/* #perf: debug readout */
+let perfOn=false;function startPerf(){if(perfOn)return;perfOn=true;const box=document.createElement('div');box.id='perf';document.body.append(box);let fr=0,lt=0,ltMax=0,last=performance.now(),fps=0;
+ try{new PerformanceObserver(l=>l.getEntries().forEach(x=>{lt++;ltMax=Math.max(ltMax,x.duration)})).observe({type:'longtask',buffered:true})}catch(e){}
+ const loop=t=>{fr++;if(t-last>=1000){fps=fr;fr=0;last=t;box.textContent=`fps ${fps}  nodes ${document.getElementsByTagName('*').length}\nclips ${document.querySelectorAll('.clip').length}  lines ${document.querySelectorAll('.tl-line').length}  cards ${document.querySelectorAll('#list .c').length}\nlong tasks ${lt}  max ${Math.round(ltMax)}ms\nbuild ${window.__bt||0}ms  list ${window.__lt||0}ms  tx ${window.__xt||0}ms`}requestAnimationFrame(loop)};requestAnimationFrame(loop)}
+document.addEventListener('keydown',e=>{if(e.shiftKey&&(e.key==='D'||e.key==='d')&&!/TEXTAREA|INPUT/.test(e.target.tagName))startPerf()});
+
+
+/* left / right splitter */
+(()=>{const sp=$('sideSplit'),m=document.querySelector('main');
+ const clamp=w=>Math.max(300,Math.min(w,innerWidth*0.6,innerWidth-480));
+ const apply=w=>{if(w==null)m.style.removeProperty('--sideW');else m.style.setProperty('--sideW',clamp(w)+'px');layoutTimeline()};
+ let cur=LS('sideW',null);if(cur!=null)apply(cur);
+ sp.addEventListener('pointerdown',e=>{e.preventDefault();sp.setPointerCapture(e.pointerId);sp.classList.add('drag');document.body.classList.add('rszx');
+  const x0=e.clientX,w0=document.querySelector('aside').getBoundingClientRect().width;
+  const mv=ev=>{cur=clamp(w0-(ev.clientX-x0));apply(cur)};
+  const up=()=>{sp.removeEventListener('pointermove',mv);sp.removeEventListener('pointerup',up);sp.removeEventListener('pointercancel',up);sp.classList.remove('drag');document.body.classList.remove('rszx');if(cur!=null)SS('sideW',Math.round(cur))};
+  sp.addEventListener('pointermove',mv);sp.addEventListener('pointerup',up);sp.addEventListener('pointercancel',up)});
+ sp.addEventListener('dblclick',()=>{cur=null;apply(null);SS('sideW',null)});
+ sp.addEventListener('keydown',e=>{if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;e.preventDefault();e.stopPropagation();cur=clamp(document.querySelector('aside').getBoundingClientRect().width+(e.key==='ArrowLeft'?24:-24));apply(cur);SS('sideW',Math.round(cur))});
+ addEventListener('resize',()=>{if(cur!=null)apply(cur)});
+})();
+
+
+/* ---------- local mode: runs outside Claude, data in this browser (IndexedDB) ---------- */
+const LOCAL=typeof window.claude==='undefined'||!window.claude||typeof window.claude.use!=='function';
+function localBackend(){
+  const open=new Promise((ok,no)=>{const r=indexedDB.open('cutnote',1);r.onupgradeneeded=()=>{r.result.createObjectStore('docs');r.result.createObjectStore('blobs')};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+  const tx=async(store,mode,fn)=>{const d=await open;return new Promise((ok,no)=>{const t=d.transaction(store,mode),st=t.objectStore(store);let out;Promise.resolve(fn(st)).then(v=>out=v);t.oncomplete=()=>ok(out);t.onerror=()=>no(t.error)})};
+  const req=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+  const subs={};
+  const all=async col=>tx('docs','readonly',async st=>{const keys=await req(st.getAllKeys()),vals=await req(st.getAll());return keys.map((k,i)=>[k,vals[i]]).filter(([k])=>k.startsWith(col+'/')).map(([k,v])=>({id:k.slice(col.length+1),data:()=>v}))});
+  const emit=async col=>{const docs=await all(col);(subs[col]||[]).forEach(cb=>cb({docs,metadata:{fromCache:false}}))};
+  const put=async(path,val)=>{await tx('docs','readwrite',st=>st.put(val,path));emit(path.split('/')[0])};
+  const get=async path=>tx('docs','readonly',st=>req(st.get(path)));
+  const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+  const db={
+    collection:col=>({onSnapshot(cb){(subs[col]=subs[col]||[]).push(cb);emit(col);return()=>{subs[col]=subs[col].filter(x=>x!==cb)}},async add(row){const id=nid();await put(col+'/'+id,row);return{id}}}),
+    doc:path=>({set:v=>put(path,v),async update(p){const o=await get(path);if(!o)throw new Error('not found');await put(path,{...o,...p})},async delete(){await tx('docs','readwrite',st=>st.delete(path));emit(path.split('/')[0])}})
+  };
+  const assets={async upload(f){const id='b'+nid();await tx('blobs','readwrite',st=>st.put(f,id));localURL[id]=URL.createObjectURL(f);return{id,url:localURL[id]}}};
+  const ready=tx('blobs','readonly',async st=>{const keys=await req(st.getAllKeys()),vals=await req(st.getAll());keys.forEach((k,i)=>{localURL[k]=URL.createObjectURL(vals[i])})}).catch(()=>{});
+  return {db,assets,ready};
+}
+
+
+/* local mode: add video / import tracks */
+async function addLocalVideo(f){
+  if(!f||!db||!assets)return;if(!f.type.startsWith('video/')&&!/\.(mp4|mov|webm|m4v)$/i.test(f.name))return toast('这不是视频文件');
+  const same=videos.find(x=>x.name===f.name&&x.size===f.size);
+  toast('正在存进浏览器… '+(f.size/1048576).toFixed(0)+' MB');
+  try{const r=await assets.upload(f);
+    if(same){await db.doc('videos/'+same.id).update({assetId:r.id});cur=same.id;selectVideo(same.id);return toast('已重新接上这个视频')}
+    const id='v'+Date.now().toString(36);await db.doc('videos/'+id).set({name:f.name,size:f.size,assetId:r.id,duration:0,createdAt:new Date().toISOString()});cur=id;selectVideo(id);toast('添加好了。可以「导入轨道」，没有也能直接留言')}
+  catch(e){toast('存不下：'+(e?.name==='QuotaExceededError'?'浏览器空间不够':e?.message||'再试一次'))}
+}
+async function importEdits(f){
+  if(!f)return;if(!cur)return toast('先添加一个视频');
+  try{const E=JSON.parse(await f.text());
+    if(!Array.isArray(E.tracks))throw new Error('缺少 tracks 数组');
+    E.tracks.forEach((t,i)=>{if(!t.id)t.id='t'+i;if(!t.name)t.name='轨道 '+(i+1);if(!Array.isArray(t.clips))t.clips=[];t.clips.forEach((c,j)=>{if(!c.id)c.id=t.id+'_'+j;if(typeof c.t0!=='number'||typeof c.t1!=='number')throw new Error(`「${t.name}」第 ${j+1} 个片段缺少 t0/t1`)})});
+    if(!E.duration)E.duration=Math.max(dur()||0,...E.tracks.flatMap(t=>t.clips.map(c=>c.t1)));
+    await db.doc('edits/'+cur).set({data:JSON.stringify(E)});
+    toast(`导入了 ${E.tracks.length} 条轨道、${E.tracks.reduce((a,t)=>a+t.clips.length,0)} 个片段`)}
+  catch(e){toast('导入失败：'+(e?.message||'文件格式不对'))}
+}
+$('addV').onclick=$('addV2').onclick=()=>{$('vFile').value='';$('vFile').click()};
+$('addE').onclick=()=>{$('eFile').value='';$('eFile').click()};
+$('vFile').onchange=()=>addLocalVideo($('vFile').files[0]);
+$('eFile').onchange=()=>importEdits($('eFile').files[0]);
+
+/* ---------- track menu ---------- */
+const hiddenTracks=()=>new Set(LS('hid.'+cur,[]));
+const setHidden=h=>{SS('hid.'+cur,[...h]);buildTimeline()};
+let trkFor=null;
+const ALL_SUG=[['新增一条','想加一条轨道：'],['删掉一条','这条轨道可以删掉：'],['合并','这几条轨道合并成一条：'],['拆分','这条轨道拆开：'],['改名','轨道改名：'],['换顺序','轨道顺序改成：'],['其他','轨道改动建议：']];
+const TRK_SUG=[['改名','这条轨道改名为：'],['拆成两条','这条轨道应该拆成两条：'],['合并','这条轨道应该和「」合并'],['漏了内容','这条轨道漏了：'],['不需要','这条轨道不需要，可以去掉']];
+function openTrkMenu(btn){
+  const E=ed();const t=E?.tracks.find(x=>x.id===btn.dataset.tr);if(!t)return;
+  if(trkFor===t.id&&!$('trkMenu').hidden){closePops();return}
+  closePops();trkFor=t.id;
+  const n=mine().filter(c=>c.target?.track===t.id&&norm(c).status!=='done').length;
+  const m=$('trkMenu');
+  m.innerHTML=`<h4>${esc(t.name)}</h4><div class="meta">${t.clips.length} 个片段${n?` · ${n} 条未完成留言`:''}<br>由 Claude 按项目文件自动匹配${t.src?'（'+esc(t.src)+'）':''}</div>
+  <button class="mi" data-k="cmt">${I.target}对整条轨道提意见</button>
+  <div class="sg">${TRK_SUG.map((x,i)=>`<button type="button" data-sg="${i}">${x[0]}</button>`).join('')}</div>
+  <hr><button class="mi" data-k="hide">隐藏这条轨道<span class="n">只在这台设备</span></button>`;
+  const tl=$('tl').getBoundingClientRect(),b=btn.getBoundingClientRect();
+  m.style.left=(b.right-tl.left+6)+'px';m.style.bottom='auto';m.hidden=false;
+  m.style.top=Math.min(b.top-tl.top-8,tl.height-m.offsetHeight-8)+'px';
+  btn.classList.add('on');syncPops();
+}
+function selectTrack(tr,prefill){
+  const t=ed()?.tracks.find(x=>x.id===tr);if(!t&&tr!=='_all')return;
+  const prev=sel&&sel.prevUseT!=null?sel.prevUseT:useT;
+  sel=tr==='_all'?{track:'_all',id:'*',trackName:'轨道',label:'改动建议',t0:null,t1:null}:{track:tr,id:'*',trackName:t.name,label:'整条轨道',t0:null,t1:null};
+  sel.prevUseT=prev;useT=false;capT=null;endT=null;
+  document.querySelectorAll('.clip.sel').forEach(n=>n.classList.remove('sel'));
+  renderComposer();
+  if(prefill&&!txt.value.trim()){txt.value=prefill;txt.dispatchEvent(new Event('input'))}
+  txt.focus();const L=txt.value.length;txt.setSelectionRange(L,L);
+}
+$('gut').addEventListener('click',e=>{const b=e.target.closest('.trk');if(b)openTrkMenu(b)});
+$('trkMenu').addEventListener('click',e=>{
+  const k=e.target.closest('[data-k]')?.dataset.k,sg=e.target.closest('[data-sg]')?.dataset.sg,tr=trkFor;
+  if(!k&&sg==null)return;closePops();
+  if(k==='hide'){const h=hiddenTracks();h.add(tr);setHidden(h);toast('已隐藏。点时间线上方的「全部显示」或「轨道 ▾」找回来');return}
+  selectTrack(tr,sg!=null?TRK_SUG[+sg][1]:'');
+});
+$('trkBtn').onclick=()=>togglePop('trkAll',()=>{
+  const E=ed(),h=hiddenTracks();
+  $('trkAll').innerHTML='<h4>轨道</h4><div class="meta">Claude 按这个视频的项目文件自动匹配'+(E?.source?'：'+esc(E.source):'')+'。分得不对，点轨道名提意见。</div>'+
+   (E?E.tracks.map(t=>`<label class="mi"><i style="background:${KIND_COLOR[t.kind]||'#888'}"></i>${esc(t.name)}<span class="n">${t.clips.length}</span><input type="checkbox" data-v="${esc(t.id)}" ${h.has(t.id)?'':'checked'}></label>`).join(''):'<div class="meta">这个视频还没有轨道数据</div>')+
+   '<hr><h4>建议改动轨道</h4><div class="meta">新增、删掉、合并、拆分、改名、换顺序都可以，写给 Claude 就行。</div><div class="sg">'+ALL_SUG.map((x,i)=>`<button type="button" data-as="${i}">${x[0]}</button>`).join('')+'</div>';
+});
+$('trkAll').addEventListener('change',e=>{const id=e.target.dataset.v;if(!id)return;const h=hiddenTracks();e.target.checked?h.delete(id):h.add(id);setHidden(h)});
+$('trkAll').addEventListener('click',e=>{const b=e.target.closest('[data-as]');if(b){closePops();selectTrack('_all',ALL_SUG[+b.dataset.as][1])}});
+$('tl').addEventListener('click',e=>{if(e.target.id==='trkShowAll')setHidden(new Set())});
+const mo=()=>{if($('trkMenu').hidden)document.querySelectorAll('.gut .trk.on').forEach(n=>n.classList.remove('on'));$('trkBtn').classList.toggle('on',!$('trkAll').hidden)};
+['trkMenu','trkAll'].forEach(id=>new MutationObserver(mo).observe($(id),{attributes:true,attributeFilter:['hidden']}));
+
+/* ---------- transcript ---------- */
+function buildTranscript(){const t=performance.now();const r=buildTranscript_();window.__xt=Math.round(performance.now()-t);return r}
+function buildTranscript_(){
+  const E=ed();$('txp').hidden=!ccOn;$('cc').setAttribute('aria-pressed',ccOn);txActive=-1;
+  if(!E||!E.transcript?.length){tx.innerHTML=`<p id="none">${cur?'这个视频还没有文字稿。跟 Claude 说一声，它可以转写出来放在这里。':'先添加一个视频。'}</p>`;$('txInfo').textContent='';$('sync').hidden=true;return}
+  $('txInfo').textContent=E.transcript.length+' 句';
+  tx.innerHTML=E.transcript.map((l,i)=>`<div class="tl-line" data-i="${i}"><span class="tt tc">${mmss(l.t0)}</span><span>${l.sp?`<em>${esc(l.sp)}</em>`:''}${esc(l.text)}</span></div>`).join('');
+  $('sync').hidden=follow;updateTranscript(v.currentTime||0,true);
+}
+function updateTranscript(t,force){
+  const L=ed()?.transcript;if(!L||!ccOn)return;
+  let i=-1;for(let k=0;k<L.length;k++){if(L[k].t0<=t+.02)i=k;else break}
+  if(i===txActive&&!force)return;
+  tx.querySelector('.tl-line.on')?.classList.remove('on');txActive=i;
+  const n=i>=0?tx.children[i]:null;if(n)n.classList.add('on');
+  const now=performance.now(),fast=now-(updateTranscript.last||0)<400;updateTranscript.last=now;
+  if(follow&&n){progScroll=true;tx.scrollTo({top:n.offsetTop-tx.clientHeight/2+n.offsetHeight/2,behavior:force||fast?'auto':'smooth'})}
+}
+let progScroll=false;
+const unfollow=()=>{if(follow){follow=false;$('sync').hidden=false}};
+tx.addEventListener('wheel',unfollow,{passive:true});tx.addEventListener('touchmove',unfollow,{passive:true});
+tx.addEventListener('pointerdown',e=>{if(e.offsetX>tx.clientWidth)unfollow()});
+tx.addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','PageUp','PageDown','Home','End'].includes(e.key))unfollow()});
+tx.addEventListener('click',e=>{const n=e.target.closest('.tl-line');if(!n)return;const l=ed().transcript[+n.dataset.i];follow=true;$('sync').hidden=true;seek(l.t0+0.01);updateTranscript(v.currentTime,true)});
+$('sync').onclick=()=>{follow=true;$('sync').hidden=true;updateTranscript(v.currentTime||0,true)};
+$('cc').onclick=()=>{ccOn=!ccOn;SS('cc',ccOn);buildTranscript()};
+
+/* ---------- comments list ---------- */
+const STATUS_LABEL={open:'未完成',done:'已完成',attention:'需要你决定'};
+function visible(){
+  let cs=mine().map(norm);
+  const st=['open','done','attention'].filter(s=>filters.has(s));
+  if(st.length)cs=cs.filter(c=>st.includes(c.status));
+  if(filters.has('att'))cs=cs.filter(c=>c.att.length||c.replies.some(r=>r.att?.length));
+  if(query){const q=query.toLowerCase();cs=cs.filter(c=>(c.text+' '+(c.target?.label||'')+' '+c.replies.map(r=>r.text).join(' ')).toLowerCase().includes(q))}
+  const ord={attention:0,open:1,done:2};
+  const s={tc:byT,old:(a,b)=>(a.createdAt||'').localeCompare(b.createdAt||''),new:(a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''),status:(a,b)=>ord[a.status]-ord[b.status]||byT(a,b)}[sortBy]||byT;
+  return cs.sort(s);
+}
+const hl=s=>{let h=esc(s);if(!query)return h;const q=esc(query).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');return h.replace(new RegExp(q,'gi'),m=>`<mark>${m}</mark>`)};
+const attHtml=a=>a?.length?`<div class="atts">${a.map(x=>`<img src="${blob(x.id)}" alt="${esc(x.name||'截图')}" data-full="${blob(x.id)}" loading="lazy">`).join('')}</div>`:'';
+function renderList(){const t=performance.now();const r=renderList_();window.__lt=Math.round(performance.now()-t);return r}
+function renderList_(){
+  if(editing||replyFor&&document.activeElement?.closest?.('.rbox')){pending=true;return}
+  pending=false;
+  const all=mine().map(norm),cs=visible(),nums=numbered();
+  $('ctitle').innerHTML=(filters.size||query?'筛选结果':'全部留言')+`<small>${cs.length}${cs.length!==all.length?' / '+all.length:''}</small>`;
+  $('fBtn').classList.toggle('on',filters.size>0);
+  if(!db){list.innerHTML=`<p id="none">${loaded?'这里存不了留言：请在 claude.ai 上登录后打开这个页面。':'正在连接…'}</p>`;return}
+  if(!cur){list.innerHTML='<p id="none">先添加一个视频。</p>';return}
+  if(!cs.length){list.innerHTML=`<p id="none">${all.length?'没有符合条件的留言。':'还没有留言。<br>暂停在想改的地方写下来，或者点时间线上的某个块。'}</p>`;return}
+  list.innerHTML=cs.map(c=>{
+    const st=c.status;
+    return `<div class="c${st==='done'?' done':''}${st==='attention'?' att':''}${c.id===activeId?' on':''}" data-id="${esc(c.id)}">
+    <div class="post"><div class="pic">${picFor(c)}</div><div>
+      <div class="who"><b>${NAME[c.by]||'我'}</b><span class="ago">${ago(c.createdAt)}</span><span class="r">${st==='attention'?`<span class="badge att">${I.flag}需要你决定</span>`:st==='done'?`<span class="badge done">已完成</span>`:''}#${nums[c.id]||''}</span></div>
+      <div class="body">${c.t!=null?`<span class="tcc tc" data-a="seek">${esc(span(c))}</span>`:''}${c.target?`<span class="tgt" data-a="tgt" style="--k:${kColor(c.target.track,c.video)}" title="${esc(c.target.trackName+' · '+c.target.label)}">${I.target}<span>${esc(c.target.trackName)} · ${hl(c.target.label)}</span></span>`:''}${c.text.length>280&&!expanded.has(c.id)?`<span class="clamp">${hl(c.text)}</span><button type="button" class="exp" data-a="exp">展开全文（${c.text.length} 字）</button>`:hl(c.text)+(c.text.length>280?`<button type="button" class="exp" data-a="exp">收起</button>`:'')}</div>
+      ${attHtml(c.att)}
+    </div></div>
+    ${c.replies.length?`<div class="replies">${(()=>{const R=c.replies,open=expandedR.has(c.id)||query,hide=open?0:Math.max(0,R.length-2);
+      return (hide?`<button type="button" class="exp more-r" data-a="expr">展开前面 ${hide} 条回复</button>`:'')+R.slice(hide).map((r,i)=>{const k=c.id+'/'+(hide+i),lg=r.text.length>280&&!expanded.has(k);return `<div class="post"><div class="pic">${picFor(r)}</div><div><div class="who"><b>${NAME[r.by]||'我'}</b><span class="ago">${ago(r.at)}</span></div><div class="body">${lg?`<span class="clamp">${hl(r.text)}</span><button type="button" class="exp" data-a="expx" data-k="${esc(k)}">展开全文（${r.text.length} 字）</button>`:hl(r.text)}</div>${attHtml(r.att)}</div></div>`}).join('')+(open&&R.length>2&&!query?`<button type="button" class="exp more-r" data-a="expr">收起回复</button>`:'')})()}</div>`:''}
+    ${replyFor===c.id?`<div class="rbox"><textarea placeholder="回复…（可以粘贴截图）" aria-label="回复内容"></textarea><div class="row"><button class="btn" data-a="rcancel">取消</button><button class="btn pri" data-a="rsend">回复</button></div></div>`:''}
+    <div class="foot"><button class="lnk" data-a="reply">回复</button>
+      <span class="acts"><button class="ib${st==='done'?' ok':''}" data-a="done" aria-label="${st==='done'?'标为未完成':'标为已完成'}" title="${st==='done'?'标为未完成':'标为已完成'}">${st==='done'?I.checkF:I.check}</button><button class="ib" data-a="more" aria-label="更多">${I.more}</button></span></div>
+    ${menuFor===c.id?`<div class="pop menu cmenu"><button class="mi" data-a="edit">编辑</button><button class="mi danger" data-a="del">删除</button></div>`:''}
+  </div>`}).join('');
+  if(replyFor){const ta=list.querySelector('.rbox textarea');if(ta){ta.value=rdraft;ta.focus()}}
+}
+let rdraft='',ratt=[];
+async function patch(c,data){try{await db.doc('comments/'+c.id).update({...data,updatedAt:new Date().toISOString()});return true}catch(e){toast('没保存上，再试一次');return false}}
+list.addEventListener('click',async e=>{
+  const img=e.target.closest('.atts img');if(img){$('lb').querySelector('img').src=img.dataset.full;$('lb').hidden=false;return}
+  const b=e.target.closest('[data-a]');const n=e.target.closest('.c');if(!n)return;
+  const raw=comments.find(x=>x.id===n.dataset.id);if(!raw)return;const c=norm(raw);
+  if(!b){if(!e.target.closest('.rbox,textarea,a'))focusComment(c);return}
+  const a=b.dataset.a;
+  if(a==='seek'||a==='tgt')focusComment(c);
+  else if(a==='done'){await patch(c,{status:c.status==='done'?'open':'done',done:c.status!=='done'})}
+  else if(a==='expr'){expandedR.has(c.id)?expandedR.delete(c.id):expandedR.add(c.id);renderList()}
+  else if(a==='expx'){const k=b.dataset.k;expanded.has(k)?expanded.delete(k):expanded.add(k);renderList()}
+  else if(a==='exp'){expanded.has(c.id)?expanded.delete(c.id):expanded.add(c.id);renderList()}
+  else if(a==='reply'){replyFor=replyFor===c.id?null:c.id;rdraft='';menuFor=null;renderList()}
+  else if(a==='rcancel'){replyFor=null;rdraft='';document.activeElement?.blur();renderList()}
+  else if(a==='rsend'){sendReply(c,n)}
+  else if(a==='more'){menuFor=menuFor===c.id?null:c.id;renderList()}
+  else if(a==='del'){
+    if(b.dataset.sure){menuFor=null;try{await db.doc('comments/'+c.id).delete()}catch(err){toast('没删掉，再试一次')}}
+    else{b.dataset.sure=1;b.textContent='确认删除？再点一次'}
+  }
+  else if(a==='edit'){
+    menuFor=null;renderList();const n2=list.querySelector(`.c[data-id="${CSS.escape(c.id)}"]`);if(!n2)return;
+    editing=c.id;const body=n2.querySelector('.post .body'),ta=document.createElement('textarea');ta.className='edit';ta.value=c.text;body.after(ta);body.hidden=true;ta.focus();
+    const done=async save=>{if(editing!==c.id)return;const val=ta.value.trim();editing=null;if(save&&val&&val!==c.text)await patch(c,{text:val});renderList()};
+    ta.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&!ev.shiftKey&&!ev.isComposing){ev.preventDefault();done(true)}else if(ev.key==='Escape')done(false)});
+    ta.addEventListener('blur',()=>done(true));
+  }
+});
+list.addEventListener('input',e=>{if(e.target.closest('.rbox'))rdraft=e.target.value});
+list.addEventListener('keydown',e=>{const ta=e.target.closest('.rbox textarea');if(!ta)return;if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();const n=ta.closest('.c');const raw=comments.find(x=>x.id===n.dataset.id);if(raw)sendReply(norm(raw),n)}else if(e.key==='Escape'){replyFor=null;renderList()}});
+list.addEventListener('focusout',()=>setTimeout(()=>{if(pending&&!editing&&!document.activeElement?.closest?.('.rbox'))renderList()},0));
+list.addEventListener('paste',e=>{if(e.target.closest('.rbox'))pasteImgs(e,ratt,()=>toast(`已添加 ${ratt.length} 张截图到回复`))});
+async function sendReply(c,n){
+  const text=(n.querySelector('.rbox textarea')?.value||'').trim();if(!text&&!ratt.length)return;
+  if(ratt.some(x=>!x.id))return toast('截图还在上传，稍等一下');
+  const r={by:'me',uid:myId||null,text,at:new Date().toISOString(),att:ratt.map(x=>({id:x.id,name:x.name}))};
+  if(await patch(c,{replies:[...c.replies,r],status:'open',done:false})){replyFor=null;rdraft='';ratt=[];document.activeElement?.blur();renderList()}
+}
+function focusComment(c){
+  if(c.t!=null){v.pause();seek(c.t)}
+  if(c.target)flashClip(c.target.track,c.target.id);
+}
+function jumpTo(id){const c=comments.find(x=>x.id===id);if(!c)return;focusComment(norm(c));const n=list.querySelector(`.c[data-id="${CSS.escape(id)}"]`);if(n){n.scrollIntoView({block:'nearest',behavior:'smooth'});n.classList.remove('flash');void n.offsetWidth;n.classList.add('flash')}}
+$('lb').onclick=()=>$('lb').hidden=true;
+
+/* menus */
+$('fBtn').onclick=()=>togglePop('fMenu',renderFMenu);
+function renderFMenu(){
+  const all=mine().map(norm),cnt=k=>k==='att'?all.filter(c=>c.att.length||c.replies.some(r=>r.att?.length)).length:all.filter(c=>c.status===k).length;
+  const row=(k,ico,l)=>`<label class="mi">${ico}<span>${l}</span><span class="n">${cnt(k)}</span><input type="checkbox" data-f="${k}"${filters.has(k)?' checked':''}></label>`;
+  $('fMenu').innerHTML='<h4>筛选</h4>'+row('done',I.check,'已完成')+row('open',I.circle,'未完成')+row('attention','<span style="color:var(--warn);width:17px;display:grid;place-items:center">'+I.flag+'</span>','需要你决定')+row('att',I.clip,'有截图/附件')+'<button class="mclear" id="fClear">清除筛选</button>';
+}
+$('fMenu').addEventListener('change',e=>{const k=e.target.dataset.f;if(!k)return;e.target.checked?filters.add(k):filters.delete(k);SS('f',[...filters]);renderList()});
+$('fMenu').addEventListener('click',e=>{if(e.target.id==='fClear'){filters.clear();SS('f',[]);renderFMenu();renderList()}});
+$('sBtn').onclick=()=>togglePop('sMenu',()=>{$('sMenu').innerHTML='<h4>排序方式</h4>'+[['tc','时间码'],['old','最早'],['new','最新'],['status','完成状态']].map(([k,l])=>`<button class="mi" data-s="${k}">${l}${sortBy===k?'<span class="chk">✓</span>':''}</button>`).join('')});
+$('sMenu').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;sortBy=b.dataset.s;SS('sort',sortBy);closePops();renderList()};
+$('mBtn').onclick=()=>togglePop('mMenu',()=>{$('mMenu').innerHTML='<button class="mi" data-m="copy">复制全部留言</button><button class="mi" data-m="copyOpen">复制未完成的留言</button>'});
+$('mMenu').onclick=async e=>{const b=e.target.closest('[data-m]');if(!b)return;closePops();
+  let cs=mine().map(norm).sort(byT);if(b.dataset.m==='copyOpen')cs=cs.filter(c=>c.status!=='done');if(!cs.length)return toast('没有可复制的留言');
+  const s=`${vid()?.name||''} 的留言（${cs.length} 条）\n`+cs.map(c=>`[${STATUS_LABEL[c.status]}] ${span(c)||'（无时间码）'}${c.target?'  〔'+c.target.trackName+'：'+c.target.label+'〕':''}  ${c.text}`+c.replies.map(r=>`\n    ${NAME[r.by]}：${r.text}`).join('')).join('\n');
+  try{await navigator.clipboard.writeText(s);toast('已复制 '+cs.length+' 条留言')}catch(err){toast('浏览器不让复制')}};
+$('qBtn').onclick=()=>{$('sbox').hidden=false;$('chead').hidden=true;$('q').focus()};
+$('q').oninput=()=>{query=$('q').value.trim();renderList()};
+$('qCancel').onclick=()=>{query='';$('q').value='';$('sbox').hidden=true;$('chead').hidden=false;renderList()};
+$('q').addEventListener('keydown',e=>{if(e.key==='Escape')$('qCancel').click()});
+
+/* ---------- composer ---------- */
+function renderComposer(){
+  const chip=$('tcChip');chip.classList.toggle('off',!useT);
+  const t=capT??v.currentTime??0;chip.textContent=useT?fmt(t)+(endT!=null?' – '+fmt(endT):''):'不带时间码';
+  $('useT').setAttribute('aria-pressed',useT);$('rng').setAttribute('aria-pressed',endT!=null);
+  const r=$('tgtRow');r.hidden=!sel;
+  if(sel)r.innerHTML=`<span class="tgt" style="--k:${kColor(sel.track)}">${I.target}<span>针对 ${esc(sel.trackName)} · ${esc(sel.label)}</span><button type="button" class="x" id="tgtX" aria-label="取消针对这个块">✕</button></span>`;
+  $('selInfo').textContent=sel?' · 已选中：'+sel.trackName+' · '+sel.label:'';
+  const a=$('attRow');a.hidden=!att.length;
+  a.innerHTML=att.map((x,i)=>`<div class="pv${x.id?'':' up'}"><img src="${x.url}" alt=""><button type="button" data-i="${i}" aria-label="移除截图">✕</button></div>`).join('');
+}
+$('tgtRow').addEventListener('click',e=>{if(e.target.closest('#tgtX'))clearSel()});
+$('attRow').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b){att.splice(+b.dataset.i,1);renderComposer()}});
+$('tcChip').onclick=()=>{useT=!useT;renderComposer()};
+$('useT').onclick=()=>{useT=!useT;renderComposer()};
+$('rng').onclick=()=>{if(endT!=null){endT=null;return renderComposer()}const s=capT??v.currentTime,e=v.currentTime;if(capT==null||e<=s+.05){capT=s;toast('起点记在 '+fmt(s)+'，播到结束的位置再点一次');v.play().catch(()=>{});renderComposer();return}endT=e;useT=true;v.pause();renderComposer()};
+txt.addEventListener('focus',()=>{if(!v.paused)v.pause();if(capT==null)capT=v.currentTime||0;renderComposer()});
+txt.addEventListener('input',()=>{txt.style.height='auto';txt.style.height=Math.min(160,txt.scrollHeight)+'px';SS('d',txt.value)});
+txt.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('compose').requestSubmit()}else if(e.key==='Escape')txt.blur()});
+async function upload(f,arr,after){
+  if(!f.type.startsWith('image/'))return toast('只能加图片');
+  if(f.size>MAX)return toast('图片超过 32 MB');
+  if(!assets)return toast('没连上存储，暂时加不了图');
+  const x={url:URL.createObjectURL(f),name:f.name||'截图.png',id:null};arr.push(x);after();
+  try{const r=await assets.upload(f);x.id=r.id}catch(err){arr.splice(arr.indexOf(x),1);toast('截图没传上去：'+(err?.message||'再试一次'))}
+  after();
+}
+function pasteImgs(e,arr,after){const fs=[...(e.clipboardData?.files||[])].filter(f=>f.type.startsWith('image/'));if(!fs.length)return;e.preventDefault();fs.forEach(f=>upload(f,arr,after))}
+txt.addEventListener('paste',e=>pasteImgs(e,att,renderComposer));
+$('attB').onclick=()=>{$('imgFile').value='';$('imgFile').click()};
+$('imgFile').onchange=()=>[...$('imgFile').files].forEach(f=>upload(f,att,renderComposer));
+$('compose').addEventListener('submit',async e=>{
+  e.preventDefault();const text=txt.value.trim();if(!text&&!att.length)return txt.focus();
+  if(!db)return toast('没连上存储，留言发不出去');if(!cur)return toast('先添加一个视频');
+  if(att.some(x=>!x.id))return toast('截图还在上传，稍等一下');
+  const now=new Date().toISOString(),t=useT?+(capT??v.currentTime??0).toFixed(3):null;
+  const row={video:cur,t,end:useT&&endT!=null?+endT.toFixed(3):null,text,by:'me',uid:myId||null,status:'open',done:false,
+    target:sel?{track:sel.track,trackName:sel.trackName,id:sel.id,label:sel.label,t0:sel.t0,t1:sel.t1}:null,
+    att:att.map(x=>({id:x.id,name:x.name})),replies:[],createdAt:now,updatedAt:now};
+  const keepAtt=att;txt.value='';txt.style.height='';SS('d','');att=[];endT=null;capT=null;clearSel();note('');renderComposer();
+  try{await db.collection('comments').add(row)}
+  catch(err){if(!txt.value.trim()){txt.value=text;SS('d',text);att=keepAtt;renderComposer()}note(err?.code==='quota_exceeded'?'存储满了：删掉一些旧留言再试。':'没发出去，内容放回输入框了，请再试一次。'+(err?.message?'（'+err.message+'）':''))}
+});
+
+/* ---------- keys ---------- */
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){closePops();if(!$('lb').hidden)$('lb').hidden=true}
+  const tg=e.target.tagName;if(tg==='TEXTAREA'||tg==='INPUT'||tg==='SELECT'||e.metaKey||e.ctrlKey||e.altKey)return;
+  const k=e.key;
+  if(k===' '||k==='k'||k==='K'){if(tg==='BUTTON')return;e.preventDefault();toggle()}
+  else if(k==='ArrowLeft'||k==='ArrowRight'){e.preventDefault();seek(v.currentTime+(k==='ArrowLeft'?-1:1)*(e.shiftKey?5:1))}
+  else if(k===','||k==='.'){e.preventDefault();v.pause();seek(v.currentTime+(k===','?-1:1)/FPS)}
+  else if(k==='c'||k==='C'){e.preventDefault();txt.focus()}
+  else if(k==='n'||k==='N'||k==='p'||k==='P'){const cs=mine().filter(c=>c.t!=null).sort(byT),t=v.currentTime;const c=(k==='n'||k==='N')?cs.find(x=>x.t>t+.05):[...cs].reverse().find(x=>x.t<t-.05);if(c)jumpTo(c.id)}
+});
+
+/* ---------- drop screenshots ---------- */
+function addFile(f){if(!f)return;if(f.type.startsWith('image/'))return upload(f,att,renderComposer);if(LOCAL&&(f.type.startsWith('video/')||/\.(mp4|mov|webm|m4v)$/i.test(f.name)))return addLocalVideo(f);if(LOCAL&&/\.json$/i.test(f.name))return importEdits(f)}
+vsel.onchange=()=>selectVideo(vsel.value);
+const vw=$('vwrap');
+['dragenter','dragover'].forEach(ev=>document.addEventListener(ev,e=>{if([...(e.dataTransfer?.types||[])].includes('Files'))e.preventDefault()}));
+document.addEventListener('drop',e=>{e.preventDefault();[...(e.dataTransfer?.files||[])].forEach(addFile)});
+
+txt.value=LS('d','');renderAll();
+
+(async()=>{
+  const timer=setTimeout(()=>{if(!loaded){loaded=true;renderList();if(db)toast('存储还没连上，留言可能显示不全')}},10000);
+  if(LOCAL){try{const L=localBackend();await L.ready;db=L.db;assets=L.assets}catch(e){db=null;toast('这个浏览器不能本地保存（可能是无痕模式）')}
+    ['addV','addE','addV2'].forEach(id=>$(id).hidden=false);document.body.classList.add('local');
+    $('empty').querySelector('b').textContent='选一个本地视频开始审片';$('empty').querySelector('p').textContent='视频、轨道和留言只保存在这个浏览器里，不会上传到任何地方。也可以直接把视频文件拖进来。'}
+  else{try{db=await claude.use('db')}catch(e){db=null}
+  try{assets=await claude.use('assets')}catch(e){assets=null}}
+  if(!LOCAL)claude.use('user').then(async u=>{if(!u)return;userCap=u;const me=await u.me();myId=me.id;if(me.avatarUrl){myAv=me.avatarUrl;document.querySelectorAll('img[data-me]').forEach(n=>n.src=myAv);renderList();renderAvatars()}resolveProfiles()}).catch(()=>{});
+  if(!db){clearTimeout(timer);loaded=true;renderList();return}
+  const want=LS('v',null);let first=true;
+  db.collection('edits').onSnapshot(s=>{const prev=edits;edits={};s.docs.forEach(d=>{const D=d.data();if(D.assetId&&!D.data){if(prev[d.id]&&prev[d.id]._a===D.assetId){edits[d.id]=prev[d.id];return}fetch(blob(D.assetId)).then(r=>r.json()).then(E=>{E._a=D.assetId;prepEdits(E);edits[d.id]=E;renderAll()}).catch(()=>toast('轨道数据没读到'));return}try{const E=JSON.parse(D.data);prepEdits(E);edits[d.id]=E}catch(e){}});renderAll()},()=>{});
+  db.collection('videos').onSnapshot(s=>{
+    videos=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''));
+    renderVideos();
+    if(first&&!s.metadata.fromCache){first=false;clearTimeout(timer);loaded=true}
+    if(!cur||!videos.some(x=>x.id===cur)){const pick=videos.find(x=>x.id===want)||videos[0];selectVideo(pick?.id||null)}else renderAll();
+  },()=>{clearTimeout(timer);loaded=true;toast('读不到视频列表');renderList()});
+  db.collection('comments').onSnapshot(s=>{comments=s.docs.map(d=>({id:d.id,...d.data()}));buildTimeline();renderList();renderAvatars();tick();resolveProfiles()},()=>toast('读不到留言'));
+})();
+
+/* transcript / comments splitter */
+(()=>{const sp=$('txSplit'),tp=$('txp'),as=tp.parentElement;
+ const clamp=h=>Math.max(72,Math.min(h,as.clientHeight-340));
+ const apply=h=>{if(h==null){tp.style.height='';tp.style.maxHeight='';tp.style.aspectRatio='';return}
+  h=clamp(h);tp.style.height=h+'px';tp.style.maxHeight='none';tp.style.aspectRatio='auto'};
+ let cur=LS('txH',null);apply(cur);
+ sp.addEventListener('pointerdown',e=>{e.preventDefault();sp.setPointerCapture(e.pointerId);sp.classList.add('drag');document.body.classList.add('rsz');
+  const y0=e.clientY,h0=tp.getBoundingClientRect().height;
+  const mv=ev=>{cur=clamp(h0+ev.clientY-y0);apply(cur)};
+  const up=()=>{sp.removeEventListener('pointermove',mv);sp.removeEventListener('pointerup',up);sp.removeEventListener('pointercancel',up);sp.classList.remove('drag');document.body.classList.remove('rsz');SS('txH',Math.round(cur))};
+  sp.addEventListener('pointermove',mv);sp.addEventListener('pointerup',up);sp.addEventListener('pointercancel',up)});
+ sp.addEventListener('dblclick',()=>{cur=null;apply(null);SS('txH',null)});
+ sp.addEventListener('keydown',e=>{if(e.key!=='ArrowUp'&&e.key!=='ArrowDown')return;e.preventDefault();e.stopPropagation();
+  cur=clamp(tp.getBoundingClientRect().height+(e.key==='ArrowUp'?-24:24));apply(cur);SS('txH',Math.round(cur))});
+ addEventListener('resize',()=>{if(cur!=null)apply(cur)});
+})();
+
+/* guide */
+document.querySelectorAll('[data-i]').forEach(n=>{n.innerHTML=I[n.dataset.i]||''});
+document.querySelectorAll('img[data-me]').forEach(n=>{n.src=ME_IMG});
+const G=$('guide');
+const openGuide=()=>{if(!G.open){G.showModal();G.querySelector('.g-body').scrollTop=0}};
+$('helpBtn').onclick=openGuide;$('helpBtn2').onclick=openGuide;$('gClose').onclick=()=>G.close();
+G.addEventListener('click',e=>{if(e.target===G)G.close()});
+G.addEventListener('keydown',e=>e.stopPropagation());
+G.querySelectorAll('.g-toc a').forEach(a=>a.onclick=e=>{e.preventDefault();G.querySelector(a.getAttribute('href')).scrollIntoView({block:'start'})});
+}
+</script>
+</body>
+</html>
