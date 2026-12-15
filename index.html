@@ -344,7 +344,7 @@ kbd{font:11px/1 "Geist Mono",ui-monospace,monospace;border:1px solid #3a3f4c;bor
       <div id="empty" class="ov"><div class="in">
         <b>还没有视频</b>
         <p>在 Claude 对话里说一声，比如「把我的新视频加到审片台」，Claude 会在后台压一个审片版、拆好时间线轨道，接上来。</p>
-        <button class="btn pri" id="addV2" hidden>选择本地视频</button><button class="btn" id="helpBtn2">看使用说明</button>
+        <button class="btn pri" id="addV2" hidden>选择本地视频</button><button class="btn" id="demoB" hidden>试试示例</button><button class="btn" id="helpBtn2">看使用说明</button>
       </div></div>
       <div id="relink" class="ov" hidden><div class="in">
         <p id="relinkMsg"></p>
@@ -876,6 +876,25 @@ async function importEdits(f){
     toast(`导入了 ${E.tracks.length} 条轨道、${E.tracks.reduce((a,t)=>a+t.clips.length,0)} 个片段`)}
   catch(e){toast('导入失败：'+(e?.message||'文件格式不对'))}
 }
+
+
+async function loadDemo(){
+  const b=$('demoB');b.disabled=true;b.textContent='正在加载示例…';
+  try{
+    const [vr,er]=await Promise.all([fetch('demo.mp4'),fetch('example-tracks.json')]);if(!vr.ok||!er.ok)throw new Error('示例文件没找到');
+    const vf=new File([await vr.blob()],'示例视频 demo.mp4',{type:'video/mp4'});
+    await addLocalVideo(vf);
+    await importEdits(new File([await er.text()],'example-tracks.json',{type:'application/json'}));
+    const now=Date.now(),iso=k=>new Date(now-k*60000).toISOString(),base={video:cur,by:'me',uid:null,att:[],replies:[],done:false};
+    await db.collection('comments').add({...base,t:11.6,end:null,status:'open',text:'【示例】这个花字能不能早半秒出来？',target:{track:'hz',trackName:'花字',id:'h2',label:'重点词 B',t0:11,t1:13},createdAt:iso(9),updatedAt:iso(9)});
+    await db.collection('comments').add({...base,by:'claude',t:20,end:25,status:'attention',text:'【示例】第二张信息板停留 5 秒，要不要缩短到 3 秒？需要你决定。',target:{track:'board',trackName:'信息板',id:'b2',label:'数据图表 ②',t0:20,t1:25},createdAt:iso(6),updatedAt:iso(6)});
+    await db.collection('comments').add({...base,t:26.5,end:null,status:'done',done:true,text:'【示例】结尾口号换成白色。',target:null,replies:[{by:'claude',text:'已经改好了。',at:iso(1),att:[]}],createdAt:iso(4),updatedAt:iso(1)});
+    toast('示例加载好了：点时间线上的块、暂停留言都可以试');
+  }catch(e){toast('示例加载失败：'+(e?.message||'再试一次'))}
+  b.disabled=false;b.textContent='试试示例';
+}
+$('demoB').onclick=loadDemo;
+
 $('addV').onclick=$('addV2').onclick=()=>{$('vFile').value='';$('vFile').click()};
 $('addE').onclick=()=>{$('eFile').value='';$('eFile').click()};
 $('vFile').onchange=()=>addLocalVideo($('vFile').files[0]);
@@ -1134,7 +1153,7 @@ txt.value=LS('d','');renderAll();
 (async()=>{
   const timer=setTimeout(()=>{if(!loaded){loaded=true;renderList();if(db)toast('存储还没连上，留言可能显示不全')}},10000);
   if(LOCAL){try{const L=localBackend();await L.ready;db=L.db;assets=L.assets}catch(e){db=null;toast('这个浏览器不能本地保存（可能是无痕模式）')}
-    ['addV','addE','addV2'].forEach(id=>$(id).hidden=false);document.body.classList.add('local');
+    ['addV','addE','addV2'].forEach(id=>$(id).hidden=false);if(location.protocol!=='file:')$('demoB').hidden=false;document.body.classList.add('local');
     $('empty').querySelector('b').textContent='选一个本地视频开始审片';$('empty').querySelector('p').textContent='视频、轨道和留言只保存在这个浏览器里，不会上传到任何地方。也可以直接把视频文件拖进来。'}
   else{try{db=await claude.use('db')}catch(e){db=null}
   try{assets=await claude.use('assets')}catch(e){assets=null}}
@@ -1146,7 +1165,7 @@ txt.value=LS('d','');renderAll();
     videos=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''));
     renderVideos();
     if(first&&!s.metadata.fromCache){first=false;clearTimeout(timer);loaded=true}
-    if(!cur||!videos.some(x=>x.id===cur)){const pick=videos.find(x=>x.id===want)||videos[0];selectVideo(pick?.id||null)}else renderAll();
+    if(!cur||!videos.some(x=>x.id===cur)){const pick=videos.find(x=>x.id===want)||videos[0];selectVideo(pick?.id||null)}else if(!$('empty').hidden||(vid()?.assetId&&v.getAttribute('src')!==blob(vid().assetId)))selectVideo(cur);else renderAll();
   },()=>{clearTimeout(timer);loaded=true;toast('读不到视频列表');renderList()});
   db.collection('comments').onSnapshot(s=>{comments=s.docs.map(d=>({id:d.id,...d.data()}));buildTimeline();renderList();renderAvatars();tick();resolveProfiles()},()=>toast('读不到留言'));
 })();
