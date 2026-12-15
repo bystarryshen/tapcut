@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<!-- Cutnote (审片台) · made by Starry Shen · https://github.com/bystarryshen/cutnote · MIT License -->
+<!-- TapCut (审片台) · made by Starry Shen · https://github.com/bystarryshen/tapcut · MIT License -->
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>审片台</title>
+<title>TapCut · 审片台</title>
 <meta name="author" content="Starry Shen">
 <meta name="claude:search" content="A dark Frame.io-style video review room with an editing timeline. Tracks (A-roll, subtitles, text stickers, info boards, packaging, SFX) sit under the video; click a clip to comment on that exact element, or pause and comment at a timecode. Comments panel on the right with filter, sort, search, replies, pasted screenshots and statuses (open, done, needs a decision). A transcript panel follows playback like YouTube captions.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -331,7 +331,7 @@ kbd{font:11px/1 "Geist Mono",ui-monospace,monospace;border:1px solid #3a3f4c;bor
 </head>
 <body>
 <claude-header>
-  <h1>审片台</h1><a id="credit" href="https://github.com/bystarryshen/cutnote" target="_blank" rel="noopener" title="Cutnote on GitHub">by Starry Shen</a>
+  <h1>审片台</h1><a id="credit" href="https://github.com/bystarryshen/tapcut" target="_blank" rel="noopener" title="TapCut on GitHub">by Starry Shen</a>
   <div id="pick">
     <select id="vsel" aria-label="选择视频"><option value="">正在连接…</option></select>
     <button class="btn pri" id="addV" hidden>添加视频</button><button class="btn" id="addE" hidden title="导入这个视频的轨道和文字稿（JSON）">导入轨道</button>
@@ -442,7 +442,7 @@ kbd{font:11px/1 "Geist Mono",ui-monospace,monospace;border:1px solid #3a3f4c;bor
 </main>
 <div id="toast" role="status"></div>
 <dialog id="guide" aria-labelledby="gTitle">
-  <div class="g-head"><h2 id="gTitle">审片台 · 使用说明</h2><span class="g-by">Cutnote · made by <a href="https://github.com/bystarryshen/cutnote" target="_blank" rel="noopener">Starry Shen</a></span><button class="ib" id="gClose" aria-label="关闭">✕</button></div>
+  <div class="g-head"><h2 id="gTitle">审片台 · 使用说明</h2><span class="g-by">TapCut · made by <a href="https://github.com/bystarryshen/tapcut" target="_blank" rel="noopener">Starry Shen</a></span><button class="ib" id="gClose" aria-label="关闭">✕</button></div>
   <nav class="g-toc">
     <a href="#g1">界面布局</a><a href="#g2">在某个时间点留言</a><a href="#g3">针对某个元素留言</a><a href="#g3b">轨道</a><a href="#g4">截图</a><a href="#g5">留言状态</a><a href="#g6">筛选 · 排序 · 搜索</a><a href="#g7">文字稿</a><a href="#g8">播放条</a><a href="#g9">快捷键</a><a href="#g10">加新视频</a>
   </nav>

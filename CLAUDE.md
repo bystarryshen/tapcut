@@ -1,10 +1,10 @@
-# Cutnote — instructions for Claude
+# TapCut — instructions for Claude
 
-Someone has given you this repository and wants to review videos with it. Cutnote (审片台) is a single-file review page by Starry Shen: `index.html`. There are two ways to give it to them. Pick the one that fits, tell them which you picked, and keep your reply short and in their language (the UI is Chinese).
+Someone has given you this repository and wants to review videos with it. TapCut (审片台) is a single-file review page by Starry Shen: `index.html`. There are two ways to give it to them. Pick the one that fits, tell them which you picked, and keep your reply short and in their language (the UI is Chinese).
 
 ## Option A: the hosted page (fastest, no setup)
 
-Send them https://bystarryshen.github.io/cutnote/ — or https://bystarryshen.github.io/cutnote/?demo to open it with the example already loaded.
+Send them https://bystarryshen.github.io/tapcut/ — or https://bystarryshen.github.io/tapcut/?demo to open it with the example already loaded.
 
 - They add a video with 添加视频 (or drag it in). Everything is stored in their browser only (IndexedDB); nothing is uploaded.
 - If you can read their edit project (Premiere XML, FCPXML, CapCut/剪映 draft, SRT…), write a tracks JSON for them (format below) and tell them to load it with 导入轨道.
@@ -57,4 +57,4 @@ See `example-tracks.json`.
 - `source` is free text shown as where the tracks came from.
 - Match tracks to the project: one track per real layer (A-roll, B-roll, subtitles, text stickers, info boards, packaging, SFX, BGM…). Leave out layers the video does not have, or keep them empty if the person expects them.
 
-Credit: Cutnote is made by Starry Shen — keep the "by Starry Shen" credit in the page.
+Credit: TapCut is made by Starry Shen — keep the "by Starry Shen" credit in the page.

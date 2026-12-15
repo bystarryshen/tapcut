@@ -1,12 +1,12 @@
-# Cutnote · 审片台
+# TapCut · 审片台
 
 一个在浏览器里用的**审片工具**：看片、在时间点或某个剪辑元素上留言、看文字稿，像 Frame.io，但只有一个 HTML 文件，不用装、不用注册。
 
 **作者：[Starry Shen](https://github.com/bystarryshen)**
 
-👉 **直接打开用：https://bystarryshen.github.io/cutnote/**　·　**先看示例：https://bystarryshen.github.io/cutnote/?demo**
+👉 **直接打开用：https://bystarryshen.github.io/tapcut/**　·　**先看示例：https://bystarryshen.github.io/tapcut/?demo**
 
-![Cutnote 审片台：视频、剪辑时间线、文字稿和留言](docs/screenshot.png)
+![TapCut 审片台：视频、剪辑时间线、文字稿和留言](docs/screenshot.png)
 
 <sub>截图用的是仓库里自带的示例视频和示例轨道（`demo.mp4`、`example-tracks.json`）。</sub>
 
@@ -29,7 +29,7 @@
 
 ### 1. 直接在浏览器里用（本地模式）
 
-打开 https://bystarryshen.github.io/cutnote/ ，或者下载 `index.html` 双击打开。
+打开 https://bystarryshen.github.io/tapcut/ ，或者下载 `index.html` 双击打开。
 
 - 第一次用可以点 **试试示例**，会加载一段示例视频、示例轨道和几条示例留言。
 - 右上角 **添加视频** 选一个本地视频（或者直接拖进页面）。
@@ -39,7 +39,7 @@
 
 ### 2. 在 Claude 里用（团队 / 让 Claude 改片）
 
-直接跟 Claude 说：「帮我用一下这个审片台：https://github.com/bystarryshen/cutnote」。
+直接跟 Claude 说：「帮我用一下这个审片台：https://github.com/bystarryshen/tapcut」。
 
 仓库里的 [`CLAUDE.md`](CLAUDE.md) 写好了给 Claude 看的步骤：它会先帮你判断用哪种方式——
 
@@ -78,7 +78,7 @@
 
 ## English
 
-**Cutnote** is a single-file, Frame.io-style video review tool by **[Starry Shen](https://github.com/bystarryshen)**. Open https://bystarryshen.github.io/cutnote/, add a local video, optionally import an edit-track JSON (see `example-tracks.json`), and leave comments on a frame, a range, or a specific clip on the timeline. Everything stays in your browser (IndexedDB); nothing is uploaded. It can also run as a Claude artifact with the `db`, `assets`, `user` and `ui` capabilities, so Claude can read and resolve the comments. The UI is in Chinese.
+**TapCut** is a single-file, Frame.io-style video review tool by **[Starry Shen](https://github.com/bystarryshen)**. Open https://bystarryshen.github.io/tapcut/, add a local video, optionally import an edit-track JSON (see `example-tracks.json`), and leave comments on a frame, a range, or a specific clip on the timeline. Everything stays in your browser (IndexedDB); nothing is uploaded. It can also run as a Claude artifact with the `db`, `assets`, `user` and `ui` capabilities, so Claude can read and resolve the comments. The UI is in Chinese.
 
 ## License
 
