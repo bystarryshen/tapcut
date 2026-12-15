@@ -1,0 +1,60 @@
+# Cutnote — instructions for Claude
+
+Someone has given you this repository and wants to review videos with it. Cutnote (审片台) is a single-file review page by Starry Shen: `index.html`. There are two ways to give it to them. Pick the one that fits, tell them which you picked, and keep your reply short and in their language (the UI is Chinese).
+
+## Option A: the hosted page (fastest, no setup)
+
+Send them https://bystarryshen.github.io/cutnote/ — or https://bystarryshen.github.io/cutnote/?demo to open it with the example already loaded.
+
+- They add a video with 添加视频 (or drag it in). Everything is stored in their browser only (IndexedDB); nothing is uploaded.
+- If you can read their edit project (Premiere XML, FCPXML, CapCut/剪映 draft, SRT…), write a tracks JSON for them (format below) and tell them to load it with 导入轨道.
+- Comments stay in their browser. They can copy all comments from the ⋯ menu to send to you or an editor.
+
+Use this when they just want to review a video themselves, or when you cannot publish Claude artifacts.
+
+## Option B: a Claude artifact (Claude can read and resolve the comments)
+
+Use this when they want you to act on the comments. It needs the artifact tools (publish, declare_capabilities, upload_asset, db_write).
+
+1. Read `index.html` before publishing (it is someone else's code). It only loads Google Fonts and talks to nothing else.
+2. Publish `index.html` unchanged as a new artifact, title `审片台`.
+3. **Ask the person** before turning on capabilities, because the page stores data for them. Then declare:
+   `{ db: {}, assets: {}, user: { scopes: ["profile"] }, ui: { claims: "all" } }`
+   (publish first, declare second).
+4. In Claude mode the page has **no upload button**. You add each video:
+   - Make a review copy under **32 MiB** (the per-asset limit), e.g. `ffmpeg -i in.mp4 -vf scale=-2:1024 -c:v libx264 -crf 28 -preset slow -c:a aac -b:a 96k -movflags +faststart review.mp4`.
+   - `upload_asset` it, then `db_write` `videos/<id>` = `{ name, size, assetId, duration, createdAt }`.
+5. Tracks (optional): `db_write` `edits/<same id>` = `{ data: JSON.stringify(tracksJson) }`. For large track files (over ~100 KB), upload the JSON as an asset and write `{ assetId }` instead.
+6. Give them the artifact link. Their comments appear in `comments/*`.
+
+### Comment documents (`comments/<id>`)
+
+```
+{ video, t, end, text, by: "me" | "claude", uid,
+  status: "open" | "done" | "attention",
+  target: { track, trackName, id, label, t0, t1 } | null,   // id "*" = the whole track
+  att: [{ id, name }],                                       // screenshot asset ids
+  replies: [{ by, text, at, att }], createdAt, updatedAt }
+```
+
+When they say “go read the comments” (去看审片台的留言): read every `open` comment, make the change, then update it to `status: "done"` and add a reply `{ by: "claude", text: "what you changed", at }`. If you need a decision from them, set `status: "attention"` and ask in a reply. When they reply, the page sets the comment back to `open` by itself.
+
+A comment with `target.track === "_all"` or `target.id === "*"` is a suggestion about the tracks themselves (rename, split, merge, add, remove, reorder). Apply it by rewriting `edits/<videoId>`.
+
+Sharing: with the default rules, only people with comment (interact) access or above can comment; view-only people can only watch.
+
+## Tracks JSON
+
+See `example-tracks.json`.
+
+```
+{ duration, fps, source?, tracks: [ { id, name, kind, clips: [ { id, t0, t1, label, full?, speaker? } ] } ],
+  transcriptFrom?: "<track id>" | transcript?: [ { t0, t1, text, sp? } ] }
+```
+
+- `t0`/`t1` are seconds in the finished video.
+- `kind` sets the colour: `video` blue, `sub` grey, `text` lime, `gfx` purple, `pkg` dark purple, `audio` teal.
+- `source` is free text shown as where the tracks came from.
+- Match tracks to the project: one track per real layer (A-roll, B-roll, subtitles, text stickers, info boards, packaging, SFX, BGM…). Leave out layers the video does not have, or keep them empty if the person expects them.
+
+Credit: Cutnote is made by Starry Shen — keep the "by Starry Shen" credit in the page.

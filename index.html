@@ -894,6 +894,10 @@ async function loadDemo(){
   b.disabled=false;b.textContent='试试示例';
 }
 $('demoB').onclick=loadDemo;
+async function demoFromURL(){const P=new URLSearchParams(location.search);if(!LOCAL||!P.has('demo'))return;
+  if(!videos.some(x=>/^示例视频/.test(x.name)))await loadDemo();else{const d=videos.find(x=>/^示例视频/.test(x.name));selectVideo(d.id)}
+  const t=parseFloat(P.get('t'));const c=(P.get('clip')||'').split('/');
+  setTimeout(()=>{if(t>=0)seek(t);setTimeout(()=>{if(c.length===2)selectClip(c[0],c[1],false)},300)},600)}
 
 $('addV').onclick=$('addV2').onclick=()=>{$('vFile').value='';$('vFile').click()};
 $('addE').onclick=()=>{$('eFile').value='';$('eFile').click()};
@@ -1164,7 +1168,7 @@ txt.value=LS('d','');renderAll();
   db.collection('videos').onSnapshot(s=>{
     videos=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''));
     renderVideos();
-    if(first&&!s.metadata.fromCache){first=false;clearTimeout(timer);loaded=true}
+    if(first&&!s.metadata.fromCache){first=false;clearTimeout(timer);loaded=true;setTimeout(demoFromURL,0)}
     if(!cur||!videos.some(x=>x.id===cur)){const pick=videos.find(x=>x.id===want)||videos[0];selectVideo(pick?.id||null)}else if(!$('empty').hidden||(vid()?.assetId&&v.getAttribute('src')!==blob(vid().assetId)))selectVideo(cur);else renderAll();
   },()=>{clearTimeout(timer);loaded=true;toast('读不到视频列表');renderList()});
   db.collection('comments').onSnapshot(s=>{comments=s.docs.map(d=>({id:d.id,...d.data()}));buildTimeline();renderList();renderAvatars();tick();resolveProfiles()},()=>toast('读不到留言'));

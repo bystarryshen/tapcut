@@ -4,7 +4,11 @@
 
 **作者：[Starry Shen](https://github.com/bystarryshen)**
 
-👉 **直接打开用：https://bystarryshen.github.io/cutnote/**
+👉 **直接打开用：https://bystarryshen.github.io/cutnote/**　·　**先看示例：https://bystarryshen.github.io/cutnote/?demo**
+
+![Cutnote 审片台：视频、剪辑时间线、文字稿和留言](docs/screenshot.png)
+
+<sub>截图用的是仓库里自带的示例视频和示例轨道（`demo.mp4`、`example-tracks.json`）。</sub>
 
 ---
 
@@ -27,6 +31,7 @@
 
 打开 https://bystarryshen.github.io/cutnote/ ，或者下载 `index.html` 双击打开。
 
+- 第一次用可以点 **试试示例**，会加载一段示例视频、示例轨道和几条示例留言。
 - 右上角 **添加视频** 选一个本地视频（或者直接拖进页面）。
 - 有剪辑轨道的话，点 **导入轨道** 选一个 JSON 文件（格式见下面）。没有也能直接按时间点留言。
 - **所有东西只存在你这台电脑的这个浏览器里**（IndexedDB），不会上传到任何地方。换浏览器、清浏览器数据、无痕模式都会看不到。
@@ -34,9 +39,12 @@
 
 ### 2. 在 Claude 里用（团队 / 让 Claude 改片）
 
-把 `index.html` 发给 Claude，让它发布成 artifact，并打开这几个能力：`db`、`assets`、`user`（scope: `profile`）、`ui`（claims: `all`）。
+直接跟 Claude 说：「帮我用一下这个审片台：https://github.com/bystarryshen/cutnote」。
 
-这样留言会存在 artifact 的数据库里，Claude 能读到所有留言、按留言改片、把改好的标成已完成，有问题会标「需要你决定」。加新视频也只要在对话里说一声。
+仓库里的 [`CLAUDE.md`](CLAUDE.md) 写好了给 Claude 看的步骤：它会先帮你判断用哪种方式——
+
+- 只是自己看片留言：直接给你上面的网页链接，必要时帮你从剪辑工程生成轨道文件；
+- 想让 Claude 按留言改片：把页面发布成你自己的 Claude artifact（会先问你能不能开数据存储），帮你压审片版、上传视频、接好轨道。之后你留言，跟它说「去看审片台的留言」，它会逐条处理，改好的标成已完成，有问题标「需要你决定」。
 
 ## 轨道 JSON 格式
 
