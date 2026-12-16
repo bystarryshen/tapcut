@@ -41,6 +41,10 @@ When they say “go read the comments” (去看审片台的留言): read every 
 
 A comment with `target.track === "_all"` or `target.id === "*"` is a suggestion about the tracks themselves (rename, split, merge, add, remove, reorder). Apply it by rewriting `edits/<videoId>`.
 
+### Clips moved in the page (编辑轨道)
+
+People can turn on 编辑轨道 and drag clips inside their own track (move, or trim either end). The page rewrites `edits/<videoId>` with the new `t0`/`t1`, keeps the first position in `orig: { t0, t1 }` on each changed clip, and sets `editedAt`. When asked to apply the review, treat every clip with `orig` as an instruction: move/trim that element in the real project to the new times, then delete its `orig` (and rewrite `edits/<videoId>`) so the page shows it as settled. A doc may be written as `{ assetId, data: "" }` when the track JSON is very large; read the asset in that case.
+
 Sharing: with the default rules, only people with comment (interact) access or above can comment; view-only people can only watch.
 
 ## Tracks JSON
