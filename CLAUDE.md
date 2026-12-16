@@ -91,7 +91,7 @@ See `example-tracks.json`.
 ```
 
 - `t0`/`t1` are seconds in the finished video.
-- `kind` sets the colour: `video` blue, `sub` grey, `text` lime, `gfx` purple, `pkg` dark purple, `audio` teal.
+- `kind` sets the colour: `video` blue, `sub` grey, `text` lime, `gfx` purple, `pkg` dark purple, `audio` teal. Set the real kind for each track (do not mark every track `text`). The page still gives every track its own colour: when a kind repeats or is missing it guesses from the track name, then picks the next free colour. An optional `color: "#rrggbb"` on a track overrides all of this.
 - `source` is free text shown as where the tracks came from.
 - Match tracks to the project: one track per real layer (A-roll, B-roll, subtitles, text stickers, info boards, packaging, SFX, BGM…). Leave out layers the video does not have, or keep them empty if the person expects them.
 

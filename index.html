@@ -712,8 +712,33 @@ async function resolveProfiles(){if(!userCap)return;const ids=[...new Set(commen
 const NAME={me:'我',claude:'Claude'};
 const v=$('v'),vsel=$('vsel'),txt=$('txt'),list=$('list'),tx=$('tx');
 const MAX=32*1024*1024,FPS=30;
-const kColor=(tr,vid)=>{if(!tr||tr==='_all')return '#a59bff';const E=edits[vid||cur];const t=E?.tracks.find(x=>x.id===tr);return t?KIND_COLOR[t.kind]||'#a59bff':'#a59bff'};
+const kColor=(tr,vid)=>{if(!tr||tr==='_all')return '#a59bff';const E=edits[vid||cur];const t=E?.tracks.find(x=>x.id===tr);return t?tDot(t):'#a59bff'};
 const KIND_COLOR={video:'#5b8cff',sub:'#8a90a0',text:'#c8ff3d',gfx:'#b98cff',pkg:'#6d6690',audio:'#3fc7ad'};
+/* every track gets its own colour: its kind's colour if no earlier track has it, else a guess from the name, else the next free colour */
+const PAL={video:['#2b4378','#dbe5ff','#5b8cff'],sub:['#3a3f4c','#d7dae2','#8a90a0'],text:['#a6d52f','#16200a','#c8ff3d'],gfx:['#7d5bc4','#f3ecff','#b98cff'],pkg:['#3a3456','#cfc8ec','#8e86b8'],audio:['#1f7d6c','#d9fff7','#3fc7ad'],
+  orange:['#b8642a','#fff1e6','#ff9a4d'],pink:['#a8407a','#ffe9f5','#ff7ac0'],yellow:['#a8891f','#1f1a05','#f0c24b'],cyan:['#24708f','#e6f8ff','#4fc3f7'],green:['#3f7d3a','#eaffea','#6fd36a'],red:['#9e3b3b','#ffecec','#ff6b6b'],slate:['#4b5568','#e8ecf3','#a3adc2']};
+const PAL_ORDER=['video','sub','text','gfx','audio','pkg','orange','pink','cyan','yellow','green','red','slate'];
+const guessKind=n=>{n=String(n||'').toLowerCase();
+  if(/包装|边框|pkg|package|frame|模板|片头|片尾/.test(n))return 'pkg';
+  if(/字幕|sub|caption|srt|小字|英文|中文|歌词/.test(n))return 'sub';
+  if(/花字|文字|标题|text|title|大字/.test(n))return 'text';
+  if(/信息板|图表|贴纸|特效|gfx|graphic|sticker|画中画|动画|overlay/.test(n))return 'gfx';
+  if(/旁白|配音|vo\b|voice|音频|音乐|bgm|music|音效|sfx|audio|sound|录音/.test(n))return 'audio';
+  if(/画面|视频|镜头|主轨|素材|video|roll|clip|footage|shot/.test(n))return 'video';
+  return null};
+function trackColors(E){
+  if(!E||!Array.isArray(E.tracks))return;const used=new Set(),cnt={};
+  E.tracks.forEach(t=>{if(PAL[t.kind])cnt[t.kind]=(cnt[t.kind]||0)+1});
+  E.tracks.forEach((t,i)=>{
+    let col=null;
+    if(typeof t.color==='string'&&/^#[0-9a-f]{6}$/i.test(t.color))col=[t.color,'#fff',t.color];
+    else{const g=guessKind(t.name),k=PAL[t.kind]?t.kind:null;
+      const cand=(k&&cnt[k]===1?[k,g]:[g,k]).filter(Boolean);
+      let key=cand.find(c=>!used.has(c))||PAL_ORDER.find(c=>!used.has(c))||PAL_ORDER[i%PAL_ORDER.length];
+      used.add(key);col=PAL[key]}
+    Object.defineProperty(t,'_col',{value:{bg:col[0],fg:col[1],dot:col[2]},enumerable:false,configurable:true,writable:true});
+  })}
+const tDot=t=>t?._col?.dot||KIND_COLOR[t?.kind]||'#888';
 let db=null,assets=null,videos=[],comments=[],edits={},cur=null,loaded=false;
 const expanded=new Set(),expandedR=new Set();let sel=null,zoom=1,follow=true,ccOn=true,tcFmt='tc',filters=new Set(),sortBy='tc',query='',activeId=null,replyFor=null,editing=null,pending=false,menuFor=null;
 let capT=null,useT=true,endT=null,att=[],relinkFor=null,txActive=-1;
@@ -837,9 +862,9 @@ function buildTimeline_(){
   }else{
     const hid=hiddenTracks(),TR=E.tracks.filter(t=>!hid.has(t.id));
     const trHas=new Set(mine().filter(c=>c.target&&c.target.id==='*'&&norm(c).status!=='done').map(c=>c.target.track));
-    gut.innerHTML='<div class="rp"></div>'+TR.map(t=>`<button type="button" class="trk${trHas.has(t.id)?' has':''}" data-tr="${esc(t.id)}" title="${esc(t.name)}：点一下给这条轨道提意见或隐藏"><i style="background:${KIND_COLOR[t.kind]||'#888'}"></i>${esc(t.name)}${isMag(t)?'<svg class="mg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><title>主轨磁吸（跟 CapCut 一样）：改长短时后面的片段自动跟上，不留空隙</title><path d="M6 3v8a6 6 0 0 0 12 0V3"/><path d="M6 7h4M14 7h4"/></svg>':''}</button>`).join('');
+    gut.innerHTML='<div class="rp"></div>'+TR.map(t=>`<button type="button" class="trk${trHas.has(t.id)?' has':''}" data-tr="${esc(t.id)}" title="${esc(t.name)}：点一下给这条轨道提意见或隐藏"><i style="background:${tDot(t)}"></i>${esc(t.name)}${isMag(t)?'<svg class="mg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><title>主轨磁吸（跟 CapCut 一样）：改长短时后面的片段自动跟上，不留空隙</title><path d="M6 3v8a6 6 0 0 0 12 0V3"/><path d="M6 7h4M14 7h4"/></svg>':''}</button>`).join('');
     const has=new Set(mine().filter(c=>c.target&&norm(c).status!=='done').map(c=>c.target.track+'/'+c.target.id));
-    lanes.innerHTML=TR.map(t=>`<div class="lane" data-tr="${esc(t.id)}">${t.clips.length?t.clips.map(c=>`<div class="clip k-${t.kind}${has.has(t.id+'/'+c.id)?' has':''}${c.orig?' mod':''}${sel&&sel.track===t.id&&sel.id===c.id?' sel':''}" data-tr="${esc(t.id)}" data-id="${esc(c.id)}" style="left:${c.t0/E.duration*100}%;width:calc(${(c.t1-c.t0)/E.duration*100}% - 1px)" title="${esc(t.name+' · '+(c.full||c.label)+'\n'+fmt(c.t0)+' – '+fmt(c.t1)+(c.src&&c.src.path?'\n素材：'+c.src.path:''))}">${esc(c.label)}</div>`).join(''):`<span class="empty">这条片子没有${esc(t.name)}</span>`}</div>`).join('');
+    lanes.innerHTML=TR.map(t=>`<div class="lane" data-tr="${esc(t.id)}">${t.clips.length?t.clips.map(c=>`<div class="clip k-${t.kind}${has.has(t.id+'/'+c.id)?' has':''}${c.orig?' mod':''}${sel&&sel.track===t.id&&sel.id===c.id?' sel':''}" data-tr="${esc(t.id)}" data-id="${esc(c.id)}" style="${t._col?'background-color:'+t._col.bg+';color:'+t._col.fg+';':''}left:${c.t0/E.duration*100}%;width:calc(${(c.t1-c.t0)/E.duration*100}% - 1px)" title="${esc(t.name+' · '+(c.full||c.label)+'\n'+fmt(c.t0)+' – '+fmt(c.t1)+(c.src&&c.src.path?'\n素材：'+c.src.path:''))}">${esc(c.label)}</div>`).join(''):`<span class="empty">这条片子没有${esc(t.name)}</span>`}</div>`).join('');
     $('tlInfo').textContent=' · '+E.tracks.length+' 条轨道';$('tlInfo').title='Claude 按这个视频的项目文件自动匹配的轨道'+(E.source?'：'+E.source:'');
     $('trkInfo').innerHTML=hid.size?` · 隐藏了 ${hid.size} 条 <button type="button" id="trkShowAll">全部显示</button>`:'';
   }
@@ -1031,7 +1056,7 @@ async function saveEdits(vid){
   setTimeout(()=>{if(saveState==='已保存'&&!saveTimer){saveState='';if(vid===cur)updTeInfo()}},2000);
 }
 
-function prepEdits(E){if(!E.transcript&&E.transcriptFrom){const t=E.tracks.find(x=>x.id===E.transcriptFrom);E.transcript=t?t.clips.map(c=>({t0:c.t0,t1:c.t1,text:c.full||c.label,sp:c.speaker})):[]}}
+function prepEdits(E){trackColors(E);if(!E.transcript&&E.transcriptFrom){const t=E.tracks.find(x=>x.id===E.transcriptFrom);E.transcript=t?t.clips.map(c=>({t0:c.t0,t1:c.t1,text:c.full||c.label,sp:c.speaker})):[]}}
 
 /* timeline height + vertical scroll */
 (()=>{const tl=$('tl'),g=$('tlGrip'),sc=$('tlsc'),gut=$('gut');
@@ -1313,7 +1338,7 @@ $('trkMenu').addEventListener('click',e=>{
 $('trkBtn').onclick=()=>togglePop('trkAll',()=>{
   const E=ed(),h=hiddenTracks();
   $('trkAll').innerHTML='<h4>轨道</h4><div class="meta">Claude 按这个视频的项目文件自动匹配'+(E?.source?'：'+esc(E.source):'')+'。分得不对，点轨道名提意见。</div>'+
-   (E?E.tracks.map(t=>`<label class="mi"><i style="background:${KIND_COLOR[t.kind]||'#888'}"></i>${esc(t.name)}<span class="n">${t.clips.length}</span><input type="checkbox" data-v="${esc(t.id)}" ${h.has(t.id)?'':'checked'}></label>`).join(''):'<div class="meta">这个视频还没有轨道数据</div>')+
+   (E?E.tracks.map(t=>`<label class="mi"><i style="background:${tDot(t)}"></i>${esc(t.name)}<span class="n">${t.clips.length}</span><input type="checkbox" data-v="${esc(t.id)}" ${h.has(t.id)?'':'checked'}></label>`).join(''):'<div class="meta">这个视频还没有轨道数据</div>')+
    '<hr><h4>建议改动轨道</h4><div class="meta">新增、删掉、合并、拆分、改名、换顺序都可以，写给 Claude 就行。</div><div class="sg">'+ALL_SUG.map((x,i)=>`<button type="button" data-as="${i}">${x[0]}</button>`).join('')+'</div>';
 });
 $('trkAll').addEventListener('change',e=>{const id=e.target.dataset.v;if(!id)return;const h=hiddenTracks();e.target.checked?h.delete(id):h.add(id);setHidden(h)});
