@@ -373,14 +373,17 @@ kbd{font:11px/1 "Geist Mono",ui-monospace,monospace;border:1px solid #3a3f4c;bor
   <h1>审片台</h1><a id="credit" href="https://github.com/bystarryshen/tapcut" target="_blank" rel="noopener" title="TapCut on GitHub">by Starry Shen</a>
   <div id="pick">
     <select id="vsel" aria-label="选择视频"><option value="">正在连接…</option></select>
-    <button class="btn pri" id="addV" hidden>添加视频</button><button class="btn" id="addE" aria-haspopup="true" title="怎么把剪辑工程的轨道导进来">导入轨道</button>
+    <button class="btn pri" id="addV" hidden>添加视频</button><button class="btn" id="addE" aria-haspopup="true" title="把剪辑工程的轨道导进来，或者把改动写回 CapCut">导入 / 导出</button>
     <input type="file" id="vFile" accept="video/*" hidden><input type="file" id="eFile" accept=".json,application/json" hidden>
     <div class="pop menu" id="impPop" hidden>
-      <h4>导入轨道</h4>
+      <h4>导入 / 导出</h4>
       <div class="ix">
         <div id="impDesk"></div>
         <p id="impSay2">跟 Claude 说一声就行：</p>
         <div class="say"><span id="impSay">把&lt;这边写你本地的文件路径&gt;的 JSON 导入到 TapCut</span><button type="button" class="cp" data-cp="impSay">复制</button></div>
+        <p class="st" style="margin:4px 0 0;color:var(--mute);font-size:12px">在审片台里改完，导出回 CapCut：</p>
+        <div class="say"><span id="expSay">把审片台的改动写回 CapCut</span><button type="button" class="cp" data-cp="expSay">复制</button></div>
+        <div class="note" style="margin-top:0">写之前会先关掉 CapCut 并完整备份工程，出问题一句话就能还原。</div>
         <div class="note" id="impLocal" hidden style="margin-top:0">网页版的数据存在浏览器里：Claude 转好会给你一个 JSON 文件，拖进这个页面就导入了。</div>
       </div>
     </div>
@@ -1077,7 +1080,7 @@ async function addLocalVideo(f){
   catch(e){toast('存不下：'+(e?.name==='QuotaExceededError'?'浏览器空间不够':e?.message||'再试一次'))}
 }
 /* capcut import: CapCut / 剪映 draft_info.json (draft_content.json) -> TapCut tracks. Read-only; keeps every clip's media path. */
-function isCapCut(d){return !!(d&&Array.isArray(d.tracks)&&d.materials&&typeof d.materials==='object'&&d.tracks.some(t=>Array.isArray(t.segments)))}
+function isCapCut(d){return !!(d&&Array.isArray(d.tracks)&&d.materials&&typeof d.materials==='object'&&d.tracks.every(t=>Array.isArray(t.segments)))}
 function capcutToTracks(d,fileName){
   const US=1e6,M={};
   for(const [cat,arr] of Object.entries(d.materials||{}))if(Array.isArray(arr))for(const x of arr)if(x&&x.id)M[x.id]={cat,x};
@@ -1114,10 +1117,11 @@ function capcutToTracks(d,fileName){
   const sub=out.find(t=>t.kind==='sub');
   const E={duration:+((d.duration||0)/US).toFixed(3)||Math.max(0,...out.flatMap(t=>t.clips.map(c=>c.t1))),fps:d.fps||30,
     source:'CapCut / 剪映工程'+(d.name?' · '+d.name:'')+(fileName?' · '+fileName:''),
-    capcut:{draftId:d.id||null,name:d.name||null,importedAt:new Date().toISOString(),canvas:d.canvas_config||null},tracks:out};
+    capcut:{draftId:d.id||null,name:d.name||null,importedAt:new Date().toISOString(),canvas:d.canvas_config||null,magnet:d.config?.maintrack_adsorb??null},tracks:out};
   if(sub)E.transcriptFrom=sub.id;
   return E;
 }
+/* end capcut import */
 /* desktop app: installed TapCut reads local CapCut / 剪映 projects (read-only) */
 let desk=null,deskProj=null,deskBusy=false;
 const CC_ROOTS=[['CapCut','~/Movies/CapCut/User Data/Projects/com.lveditor.draft'],['剪映','~/Movies/JianyingPro/User Data/Projects/com.lveditor.draft']];

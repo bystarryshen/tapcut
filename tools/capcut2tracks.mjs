@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const html = fs.readFileSync(path.join(here, '..', 'index.html'), 'utf8');
-const a = html.indexOf('/* capcut import'), b = html.indexOf('async function importEdits(f){');
+const a = html.indexOf('/* capcut import'), b = html.indexOf('/* end capcut import */');
 if (a < 0 || b < 0) { console.error('converter not found in index.html'); process.exit(2); }
 const { isCapCut, capcutToTracks } = new Function(html.slice(a, b) + '\nreturn {isCapCut,capcutToTracks};')();
 

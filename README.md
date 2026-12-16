@@ -67,6 +67,21 @@
 - 视频要另外添加：在 CapCut 里导出成片，再用「添加视频」加进来。
 - 新版剪映会把工程文件加密，读不了；可以用 CapCut 打开，或者导出字幕（SRT）交给 Claude。
 - 命令行版本（给 Claude 用，会额外检查哪些素材现在不在硬盘上）：`node tools/capcut2tracks.mjs "<工程文件夹>" > tracks.json`
+## 导出：把审片台的改动写回 CapCut
+
+在审片台里用「编辑轨道」拖动或裁剪过片段后，跟 Claude 说一声：
+
+> 把审片台的改动写回 CapCut
+
+（页面右上角 **导入 / 导出** 面板里也有这句，点「复制」就行。）Claude 会：
+
+1. 先告诉你要改哪些片段，请你关掉 CapCut；
+2. **完整备份整个工程文件夹**到 `~/Movies/CapCut/TapCut Backups/<工程名>/<时间>/`；
+3. 只改这些片段的时间（裁剪视频 / 音频时连素材入点一起改，画面不会错位），素材路径、特效、文字都不动；
+4. 出问题一句话就能还原：`node tools/tapcut2capcut.mjs --restore "<备份文件夹>" --draft "<工程文件夹>"`。
+
+注意：工程开着「主轨磁吸」时，CapCut 打开工程会把主轨上的空隙合上，主轨后面的片段会跟着往前挪。新版剪映的工程是加密的，写不回去。
+
 ## 轨道 JSON 格式
 
 参考 [`example-tracks.json`](example-tracks.json)：

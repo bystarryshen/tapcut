@@ -66,9 +66,20 @@ Newer 剪映 versions encrypt the draft; then ask for an SRT export instead.
 
 Rules, because the draft is the person's live project:
 
-- **Read only.** Never write to, move or "clean up" anything in the draft folder or its media.
+- **Read only, except the write-back below.** Never write to, move or "clean up" anything in the draft folder or its media by any other means.
 - **Keep every asset link.** Each clip carries `src: { path, name, type, matId, segId, in, out }` (compound clips also list `src.inner`). Keep `src` unchanged whenever you rewrite `edits/<videoId>`; never drop, shorten or "fix" a path, whether it is local, on an external drive or in Google Drive (`~/Library/CloudStorage/...`). The script marks `src.missing: true` when a file is not on disk right now; tell the person which ones, do not relink them yourself.
-- To apply clip moves (`orig`, see above) back into CapCut, only if asked: have them quit CapCut, copy the whole project folder as a backup, then change only `target_timerange` of the segment whose `id` is `src.segId` (microseconds). Touch nothing else.
+
+### Writing TapCut's changes back (「把审片台的改动写回 CapCut」)
+
+The page's 导入 / 导出 panel shows this sentence. Clips moved or trimmed in 编辑轨道 carry `orig`; write them into the project with the tool, never by hand:
+
+1. Get the video's tracks (`edits/<videoId>`, or the JSON file the hosted page gave them) into a file, e.g. `tracks.json`.
+2. `node tools/tapcut2capcut.mjs tracks.json --dry-run` and show them the list it prints (and its 主轨磁吸 note if any).
+3. Ask them to quit CapCut / 剪映 (the tool refuses while it runs; it would overwrite the change from memory). Then `node tools/tapcut2capcut.mjs tracks.json --out tracks.after.json`. It first copies the whole project folder to `~/Movies/CapCut/TapCut Backups/<project>/<time>/`, then changes only `target_timerange` of each segment `src.segId` (and, for a trim of video/audio, its `source_timerange` so the picture stays in sync). It keeps CapCut's identical copies (`draft_info.json.bak`, `template-2.tmp`) in step. Media paths, effects, text and keyframes are not touched.
+4. Write `tracks.after.json` back to `edits/<videoId>` (its clips no longer have `orig`, so the page shows them as settled), and tell them the backup path.
+5. If anything looks wrong: `node tools/tapcut2capcut.mjs --restore "<backup>" --draft "<project folder>"` (it backs up the current state first). `--backups "<project folder>"` lists the backups.
+
+Clips the tool skips (deleted in CapCut, changed in CapCut since the import, or stretched past the end of their media) are listed; tell them. With 主轨磁吸 on (`capcut.magnet`), CapCut closes gaps on the main track when it opens the project, so later main-track clips move up.
 
 ## Tracks JSON
 
