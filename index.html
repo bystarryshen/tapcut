@@ -58,6 +58,10 @@ body.rszx video,body.rsz video{pointer-events:none}
 /* video */
 #vwrap{position:relative;flex:1;min-height:180px;background:#000;display:grid;place-items:center;overflow:hidden}
 #vwrap video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+#ovl{position:absolute;pointer-events:none;overflow:hidden;container-type:size}#ovl[hidden]{display:none}
+#ovl .ol{position:absolute;transform:translate(-50%,-50%);white-space:pre-wrap;text-align:center;line-height:1.2;font-weight:800;paint-order:stroke fill;-webkit-text-stroke-linejoin:round}
+#ovl img.ol{height:auto;object-fit:contain}
+#pvBtn{border:1px solid var(--line);background:transparent;color:var(--mute);border-radius:999px;padding:5px 10px;font:600 12px/1 inherit;cursor:pointer;margin-right:4px}#pvBtn[hidden]{display:none}#pvBtn[aria-pressed="true"]{background:var(--lime);color:#120A1A;border-color:var(--lime)}
 #vwrap.drag::after{content:"";position:absolute;inset:10px;border:2px dashed var(--acc2);border-radius:12px;display:grid;place-items:center;font-weight:600;background:rgba(14,15,19,.82);z-index:5}
 .ov{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;z-index:3;background:#000}
 .ov .in{max-width:420px;display:grid;gap:12px;justify-items:center}
@@ -262,6 +266,7 @@ mark{background:#7b6cff66;color:#fff;border-radius:2px}
 .pv button{position:absolute;right:2px;top:2px;width:18px;height:18px;border-radius:50%;background:#000c;font-size:12px;line-height:18px}
 .cbar{display:flex;align-items:center;gap:2px;margin-top:4px}
 .cbar .sp{flex:1}
+#toC{border:1px solid var(--line);background:transparent;color:var(--mute);border-radius:999px;padding:5px 10px 5px 8px;font:500 12px/1 inherit;cursor:pointer;margin-right:6px;display:inline-flex;align-items:center;gap:6px}#toC[hidden]{display:none}#toC::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--dim)}#toC[aria-pressed="true"]{color:var(--ink);border-color:#4d5a2a;background:#1f2410}#toC[aria-pressed="true"]::before{background:var(--lime)}
 #send{width:40px;height:36px;border-radius:8px;background:var(--acc);display:grid;place-items:center;color:#fff}
 #send[disabled]{opacity:.45}
 #note{margin:6px 0 0;color:#ffb4b4;font-size:13px}
@@ -398,6 +403,7 @@ kbd{font:11px/1 "Geist Mono",ui-monospace,monospace;border:1px solid #3a3f4c;bor
   <section id="stage">
     <div id="vwrap">
       <video id="v" playsinline preload="metadata"></video>
+      <div id="ovl" hidden aria-hidden="true"></div>
       <div id="empty" class="ov"><div class="in">
         <b>还没有视频</b>
         <p>在 Claude 对话里说一声，比如「把我的新视频加到审片台」，Claude 会在后台压一个审片版、拆好时间线轨道，接上来。</p>
@@ -424,6 +430,7 @@ kbd{font:11px/1 "Geist Mono",ui-monospace,monospace;border:1px solid #3a3f4c;bor
           <button class="ib" id="tcFmtBtn" aria-label="时间显示格式" aria-haspopup="true"></button>
         </div>
         <div class="grp r">
+          <button type="button" id="pvBtn" hidden aria-pressed="false" title="实时预览：播放干净的底片，字幕、花字、包装由审片台现场叠上去，改了马上能看到，不用等渲染">实时预览</button>
           <button class="ib" id="cc" aria-label="文字稿" aria-pressed="true"></button>
           <button class="ib" id="fs" aria-label="全屏"></button>
         </div>
@@ -494,6 +501,7 @@ kbd{font:11px/1 "Geist Mono",ui-monospace,monospace;border:1px solid #3a3f4c;bor
           <button type="button" class="ib" id="attB" aria-label="添加截图" title="添加截图（也可以直接粘贴）"></button>
           <input type="file" id="imgFile" accept="image/*" multiple hidden>
           <span class="sp"></span>
+          <button type="button" id="toC" hidden aria-pressed="true" title="开着：留言发出去的同时直接发给 Claude，剪辑会被叫醒开始改">发给 Claude</button>
           <button id="send" type="submit" aria-label="发送"></button>
         </div>
         <p id="note" hidden></p>
@@ -785,6 +793,7 @@ function renderVideos(){
   if(keep&&videos.some(x=>x.id===keep))vsel.value=keep;
 }
 function selectVideo(id){
+  pvOn=false;$('ovl').hidden=true;
   cur=id||null;SS('v',cur);if(cur)vsel.value=cur;
   if(sel&&sel.prevUseT!=null)useT=sel.prevUseT;sel=null;capT=null;endT=null;inMark=false;replyFor=null;txActive=-1;follow=true;
   const x=vid();$('empty').hidden=!!x;$('relink').hidden=true;
@@ -795,7 +804,41 @@ function selectVideo(id){
   else{v.removeAttribute('src');v.load();relinkFor=x.id;$('relinkMsg').textContent=`「${x.name}」的视频文件找不到了。${LOCAL?'点「添加视频」重新选同一个文件，留言都还在。':'在 Claude 对话里说一声，Claude 会重新接上，留言都还在。'}`;$('relink').hidden=false}
   renderAll();
 }
-function renderAll(){buildTimeline();buildTranscript();renderList();renderAvatars();renderComposer();tick()}
+function renderAll(){buildTimeline();buildTranscript();renderList();renderAvatars();renderComposer();renderPvBtn();tick()}
+
+/* ---------- live preview: clean base video + overlays drawn by the page, so edits show without re-rendering ---------- */
+let pvOn=false;
+const pvE=()=>{const E=ed();return E&&E.preview&&(E.preview.assetId||E.preview.src)?E:null};
+const pvSrc=E=>{if(E.preview.assetId)return blob(E.preview.assetId);const u=String(E.preview.src||'');return /^https:\/\//.test(u)||/^\/_blob\//.test(u)||/^[\w\-./]+$/.test(u)&&!u.includes('..')?u:null};
+const cutSrc=()=>{const x=vid();return x?(x.assetId?blob(x.assetId):local[x.id]):null};
+function renderPvBtn(){const E=pvE();$('pvBtn').hidden=!E;if(!E&&pvOn)setPv(false);$('pvBtn').setAttribute('aria-pressed',String(pvOn))}
+function setPv(on){
+  const E=pvE();pvOn=!!(on&&E&&pvSrc(E));const want=pvOn?pvSrc(E):cutSrc();
+  const t=v.currentTime||0,paused=v.paused;
+  if(want&&v.getAttribute('src')!==want){v.src=want;v.load();v.addEventListener('loadedmetadata',()=>{v.currentTime=t;if(!paused)v.play().catch(()=>{})},{once:true})}
+  $('ovl').hidden=!pvOn;$('pvBtn').setAttribute('aria-pressed',String(pvOn));drawOverlay(t);
+}
+$('pvBtn').onclick=()=>{setPv(!pvOn);toast(pvOn?'实时预览：字幕和花字是现场叠的，改了马上能看到':'回到成片')};
+let ovlSig='';
+function drawOverlay(t){
+  const o=$('ovl');if(!pvOn){o.hidden=true;return}
+  const E=pvE();if(!E)return;
+  const vw=v.videoWidth,vh=v.videoHeight,W=v.clientWidth,H=v.clientHeight;if(!vw||!vh||!W)return;
+  const k=Math.min(W/vw,H/vh),dw=vw*k,dh=vh*k;
+  o.style.cssText=`left:${(W-dw)/2}px;top:${(H-dh)/2}px;width:${dw}px;height:${dh}px`;
+  const hid=hiddenTracks(),parts=[];
+  [...E.tracks].reverse().forEach(tr=>{if(hid.has(tr.id))return;
+    for(const c of tr.clips){if(!(t>=c.t0&&t<c.t1)||(!c.text&&!c.img))continue;
+      const st={...(tr.style||{}),...(c.style||{})},num=(x,d)=>typeof x==='number'&&isFinite(x)?x:d,col=x=>/^#[0-9a-f]{3,8}$/i.test(x||'')?x:null;
+      const x=num(st.x,.5)*100,y=num(st.y,.8)*100;
+      if(c.img){parts.push(`<img class="ol" src="${esc(blob(c.img))}" alt="" style="left:${x}%;top:${y}%;width:${num(st.w,.4)*100}%">`);continue}
+      const fs=num(st.size,.045)*dh,sw=num(st.strokeW,.12)*fs,bg=col(st.bg);
+      const font=typeof st.font==='string'&&/^[\w\s,'"\-一-鿿]+$/.test(st.font)?`font-family:${st.font};`:'';
+      parts.push(`<div class="ol" style="left:${x}%;top:${y}%;max-width:${num(st.maxW,.86)*100}%;font-size:${fs.toFixed(1)}px;${font}font-weight:${num(st.weight,800)};color:${col(st.color)||'#fff'};${sw>0?`-webkit-text-stroke:${sw.toFixed(1)}px ${col(st.stroke)||'#000'};`:''}${bg?`background:${bg};padding:.15em .45em;border-radius:.25em;`:''}">${esc(c.text)}</div>`);
+    }});
+  const h=parts.join('');if(h!==ovlSig){ovlSig=h;o.innerHTML=h}
+}
+new ResizeObserver(()=>{ovlSig='';drawOverlay(v.currentTime||0)}).observe($('vwrap'));
 
 /* ---------- playbar ---------- */
 function tick(){
@@ -804,7 +847,7 @@ function tick(){
   $('tcNow').textContent=fmt(t);
   $('prog').setAttribute('aria-valuenow',Math.round(t));
   if($('play').dataset.p!==String(v.paused)){$('play').dataset.p=v.paused;$('play').innerHTML=v.paused?I.play:I.pause;$('play').setAttribute('aria-label',v.paused?'播放':'暂停')}
-  movePlayhead(t);updateTranscript(t);
+  movePlayhead(t);updateTranscript(t);drawOverlay(t);
   if(capT==null)$('tcChip').textContent=useT?fmt(t)+(endT!=null?' – '+fmt(endT):''):'不带时间码';
   const cs=mine().filter(c=>c.t!=null).sort(byT);let a=null;for(const c of cs){if(c.t<=t+.04)a=c.id;else break}
   if(a!==activeId){activeId=a;list.querySelectorAll('.c').forEach(n=>n.classList.toggle('on',n.dataset.id===a))}
@@ -1405,6 +1448,40 @@ function showCopyBox(s){
 }
 const unseen=()=>mine().map(norm).filter(c=>c.status!=='done'&&c.by!=='claude'&&c.replies.at(-1)?.by!=='claude');
 const sig=c=>c.id+'@'+(c.updatedAt||''),pingKey=()=>'ping2:'+(cur||'');
+/* send straight to Claude: artifact comments wake the Claude session that watches this artifact */
+let cmts=null,canClaude='off',toClaude=LS('toClaude',true)!==false;const cThread={};
+const claudeOK=()=>!!cmts&&canClaude==='available';
+async function refreshClaude(){if(!cmts)return;try{canClaude=await cmts.canSendToClaude()}catch(e){canClaude='off'}renderToC();renderPing()}
+function renderToC(){const b=$('toC');if(!b)return;b.hidden=!claudeOK();b.setAttribute('aria-pressed',String(toClaude))}
+$('toC').onclick=()=>{toClaude=!toClaude;SS('toClaude',toClaude);renderToC();toast(toClaude?'留言会直接发给 Claude':'留言只存在审片台，不发给 Claude')};
+const cLine=c=>`- ${span(c)||'（无时间码）'}${c.target?'  〔'+c.target.trackName+'：'+c.target.label+'〕':''}  ${c.text}${c.att?.length?'  （带 '+c.att.length+' 张截图）':''}`+(c.replies||[]).map(r=>`\n    ${NAME[r.by]}：${r.text}`).join('');
+function fitBytes(head,lines,tail){
+  const enc=new TextEncoder(),max=3900;let out=head,n=0;
+  for(const l of lines){if(enc.encode(out+'\n'+l+tail).length>max)break;out+='\n'+l;n++}
+  if(n<lines.length)out+=`\n…还有 ${lines.length-n} 条，在审片台数据 comments 里读。`;
+  return out+tail;
+}
+function claudeText(cs,waitingN){
+  const name=vid()?.name||'',rg=ranges(cs);
+  const head=`TapCut 审片台留言 · ${name}（视频 id ${cur}）· ${cs.length} 条${waitingN?`（之前发过的 ${waitingN} 条还没回复的不重复列）`:''}`+(rg.length?`\n改动范围：${rg.join('、')}`:'');
+  return fitBytes(head,cs.map(cLine),`\n\n改完在审片台每条留言下回复（replies, by:'claude'）并标成已完成。留言 id：${cs.map(c=>c.id).join(', ')}`);
+}
+async function sendClaude(text){
+  if(!claudeOK())return false;
+  const tid=cThread[cur];
+  if(tid){try{await cmts.sendToClaude({threadId:tid,text});return true}catch(e){if(!['reply_limit','not_found'].includes(e?.code))return claudeFail(e)}}
+  try{const a=await cmts.anchorFor($('cmp'));const r=await cmts.sendToClaude({anchor:a,text});cThread[cur]=r.threadId;return true}catch(e){return claudeFail(e)}
+}
+function claudeFail(e){
+  const c=e?.code;
+  if(c==='consent_required')toast('要先允许审片台替你发评论，才能发给 Claude');
+  else if(c==='claude_unavailable')toast('现在没有 Claude 对话在接收，留言已存好');
+  else if(c==='thread_limit')toast('评论数到上限了，先用「复制」发给剪辑');
+  else if(['forbidden','not_granted','capability_disabled','capability_removed'].includes(c)){canClaude='off';renderToC();renderPing()}
+  else toast('没发给 Claude（'+(e?.message||c||'出错')+'），留言已存好');
+  refreshClaude();return false;
+}
+function markSent(cs){const k=new Set(LS(pingKey(),[]));cs.forEach(c=>k.add(sig(c)));const live=new Set(unseen().map(sig));SS(pingKey(),[...k].filter(x=>live.has(x)||cs.some(c=>sig(c)===x)))}
 /* which open comments were already sent to the editor: only the new ones are copied next time */
 function pingState(){
   const cs=db&&cur?unseen().sort(byT):[],sent=new Set(LS(pingKey(),[]));
@@ -1420,12 +1497,14 @@ function renderPing(){
   if(!fresh.length&&!waiting.length){el.hidden=true;return}
   el.hidden=false;el.classList.toggle('sent',!fresh.length);
   $('pingTx').innerHTML=fresh.length
-    ?`<b>${fresh.length} 条新留言还没发给剪辑</b><small>${waiting.length?`之前发过的 ${waiting.length} 条它还没回复 · `:''}留言不会自动通知剪辑</small>`
-    :`<b>已发 ${waiting.length} 条，等剪辑回复</b><small>在剪辑的 Claude 对话里粘贴、发送，它才会开始改</small>`;
-  $('pingBtn').textContent=fresh.length?(waiting.length?`只发这 ${fresh.length} 条`:'发给剪辑'):`再复制这 ${waiting.length} 条`;
+    ?`<b>${fresh.length} 条新留言还没发给${claudeOK()?' Claude':'剪辑'}</b><small>${waiting.length?`之前发过的 ${waiting.length} 条还没回复 · `:''}${claudeOK()?'点右边直接发过去':'留言不会自动通知剪辑'}</small>`
+    :`<b>已发 ${waiting.length} 条，等${claudeOK()?' Claude ':'剪辑'}回复</b><small>${claudeOK()?'它改完会在每条留言下回复':'在剪辑的 Claude 对话里粘贴、发送，它才会开始改'}</small>`;
+  $('pingBtn').textContent=fresh.length?(waiting.length?`只发这 ${fresh.length} 条`:(claudeOK()?'发给 Claude':'发给剪辑')):(claudeOK()?`再发这 ${waiting.length} 条`:`再复制这 ${waiting.length} 条`);
+  $('pingBtn').title=claudeOK()?'直接发给负责剪辑的 Claude 对话':'复制一段话，粘贴到负责剪辑的 Claude 对话里发送';
 }
 $('pingBtn').onclick=async()=>{
   const {fresh,waiting}=pingState(),cs=fresh.length?fresh:waiting;if(!cs.length)return;const name=vid()?.name||'';
+  if(claudeOK()){const b=$('pingBtn');b.disabled=true;const ok=await sendClaude(claudeText(cs,fresh.length?waiting.length:0));b.disabled=false;if(ok){markSent(cs);renderPing();toast(`已发给 Claude（${cs.length} 条）`)}return}
   const rg=ranges(cs);
   const s=`审片台有 ${cs.length} 条${fresh.length?'新':''}留言：${name}。`+(fresh.length&&waiting.length?`（之前发过的 ${waiting.length} 条还没回复的，这里不重复列。）`:'')+
     (rg.length?`\n只动到这几段，只重新渲染这几段就行：${rg.join('、')}`:'')+
@@ -1568,7 +1647,8 @@ $('compose').addEventListener('submit',async e=>{
     target:sel?{track:sel.track,trackName:sel.trackName,id:sel.id,label:sel.label,t0:sel.t0,t1:sel.t1}:null,
     att:att.map(x=>({id:x.id,name:x.name})),replies:[],createdAt:now,updatedAt:now};
   inMark=false;const keepAtt=att;txt.value='';txt.style.height='';SS('d','');att=[];endT=null;capT=null;clearSel();note('');renderComposer();
-  try{await db.collection('comments').add(row)}
+  try{const ref=await db.collection('comments').add(row);
+    if(toClaude&&claudeOK()){const c={...row,id:ref?.id||'?'};if(await sendClaude(claudeText([c],0))){if(ref?.id)markSent([{...c,updatedAt:row.updatedAt}]);renderPing();toast('已发给 Claude')}}}
   catch(err){if(!txt.value.trim()){txt.value=text;SS('d',text);att=keepAtt;renderComposer()}note(err?.code==='quota_exceeded'?'存储满了：删掉一些旧留言再试。':'没发出去，内容放回输入框了，请再试一次。'+(err?.message?'（'+err.message+'）':''))}
 });
 
@@ -1638,7 +1718,8 @@ txt.value=LS('d','');renderAll();
     ['addV','addV2'].forEach(id=>$(id).hidden=false);if(location.protocol!=='file:')$('demoB').hidden=false;document.body.classList.add('local');
     $('empty').querySelector('b').textContent='选一个本地视频开始审片';$('empty').querySelector('p').textContent='视频、轨道和留言只保存在这个浏览器里，不会上传到任何地方。也可以直接把视频文件拖进来。'}
   else{try{db=await claude.use('db')}catch(e){db=null}
-  try{assets=await claude.use('assets')}catch(e){assets=null}}
+  try{assets=await claude.use('assets')}catch(e){assets=null}
+  claude.use('comments').then(c=>{if(!c)return;cmts=c;refreshClaude();setInterval(()=>{if(!document.hidden)refreshClaude()},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshClaude()})}).catch(()=>{})}
   initDesk();
   if(!LOCAL)claude.use('user').then(async u=>{if(!u)return;userCap=u;const me=await u.me();myId=me.id;if(me.avatarUrl){myAv=me.avatarUrl;document.querySelectorAll('img[data-me]').forEach(n=>n.src=myAv);renderList();renderAvatars()}resolveProfiles()}).catch(()=>{});
   if(!db){clearTimeout(timer);loaded=true;renderList();return}

@@ -99,3 +99,9 @@ Credit: TapCut is made by Starry Shen — keep the "by Starry Shen" credit in th
 
 ## "发给剪辑" bar (comments don't wake a session)
 Writing a comment does not notify any Claude session. The comments panel shows a yellow bar when there are open comments with no Claude reply yet ("N 条留言剪辑还没看到"); its button copies a ready-to-paste message for Starry to send to the editing session. It copies only comments not sent before (each comment id+updatedAt is remembered per video in localStorage), so after 16 were sent, a 17th new comment copies as 1. The message lists the merged time ranges the comments touch, so the editor re-renders only those segments. A comment counts as seen once its last reply is from `claude`, or it is marked done. So when you handle comments: reply under each one (`replies` with `by:'claude'`) and set `status:'done'` when fixed — that clears the bar.
+
+## Live preview (实时预览)
+If the edits JSON has `preview: {assetId}` (a clean base render: same cut and timing as the finished video, no burned-in subtitles / 花字 / text packaging), the player shows a 实时预览 button. In preview mode TapCut plays the clean base and draws every clip that has `text` (or `img`) on top, using `style` from the track and clip (x, y, size, color, stroke, strokeW, bg, weight, font, maxW, w). Edits made in 编辑轨道 show immediately. To set it up for a video: render the clean base once, upload it as an asset, and give the overlay clips their real text and approximate style.
+
+## Send to Claude (not live yet)
+The page has code for the `comments` capability's `sendToClaude` (a 发给 Claude toggle in the composer, and the 发给剪辑 bar sends instead of copying). It is NOT declared on the main artifact: in a test on 2026-12-16 the call succeeded but no local Claude Code session was woken, and `watch` only wakes cloud sessions. Without the capability the page falls back to the copy flow.
