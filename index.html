@@ -126,12 +126,12 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 .lane .empty{position:absolute;left:8px;top:6px;font-size:11px;color:var(--dim);pointer-events:none}
 .clip{position:absolute;top:3px;height:21px;border-radius:4px;font-size:11px;line-height:21px;padding:0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;border:1px solid rgba(0,0,0,.35)}
 .clip:hover{filter:brightness(1.18)}
-.k-video{background:#2b4378;color:#dbe5ff}
+.k-video{background:#3152FF;color:#F6EEFF}
 .k-sub{background:#3a3f4c;color:#d7dae2}
-.k-text{background:#a6d52f;color:#16200a;font-weight:600}
-.k-gfx{background:#7d5bc4;color:#f3ecff}
-.k-pkg,.lane[data-tr="pkg"] .clip{background:#2e2a40;color:#b4add0}
-.k-audio{background:#1f7d6c;color:#d9fff7}
+.k-text{background:#C8FF3D;color:#120A1A;font-weight:600}
+.k-gfx{background:#B98CFF;color:#120A1A}
+.k-pkg,.lane[data-tr="pkg"] .clip{background:#8EC9FF;color:#120A1A}
+.k-audio{background:#5EE6A8;color:#120A1A}
 .clip.sel{outline:2px solid #fff;outline-offset:1px;z-index:2}
 .clip.has::after{content:"";position:absolute;right:3px;top:3px;width:6px;height:6px;border-radius:50%;background:#ff8a3d;box-shadow:0 0 0 1.5px #0008}
 .clip.flash{animation:fl 1s ease 2}
@@ -713,11 +713,13 @@ const NAME={me:'我',claude:'Claude'};
 const v=$('v'),vsel=$('vsel'),txt=$('txt'),list=$('list'),tx=$('tx');
 const MAX=32*1024*1024,FPS=30;
 const kColor=(tr,vid)=>{if(!tr||tr==='_all')return '#a59bff';const E=edits[vid||cur];const t=E?.tracks.find(x=>x.id===tr);return t?tDot(t):'#a59bff'};
-const KIND_COLOR={video:'#5b8cff',sub:'#8a90a0',text:'#c8ff3d',gfx:'#b98cff',pkg:'#6d6690',audio:'#3fc7ad'};
+const KIND_COLOR={video:'#3152FF',sub:'#8a90a0',text:'#C8FF3D',gfx:'#B98CFF',pkg:'#8EC9FF',audio:'#5EE6A8'};
 /* every track gets its own colour: its kind's colour if no earlier track has it, else a guess from the name, else the next free colour */
-const PAL={video:['#2b4378','#dbe5ff','#5b8cff'],sub:['#3a3f4c','#d7dae2','#8a90a0'],text:['#a6d52f','#16200a','#c8ff3d'],gfx:['#7d5bc4','#f3ecff','#b98cff'],pkg:['#3a3456','#cfc8ec','#8e86b8'],audio:['#1f7d6c','#d9fff7','#3fc7ad'],
-  orange:['#b8642a','#fff1e6','#ff9a4d'],pink:['#a8407a','#ffe9f5','#ff7ac0'],yellow:['#a8891f','#1f1a05','#f0c24b'],cyan:['#24708f','#e6f8ff','#4fc3f7'],green:['#3f7d3a','#eaffea','#6fd36a'],red:['#9e3b3b','#ffecec','#ff6b6b'],slate:['#4b5568','#e8ecf3','#a3adc2']};
-const PAL_ORDER=['video','sub','text','gfx','audio','pkg','orange','pink','cyan','yellow','green','red','slate'];
+/* track colours: By StarryShen brand kit (current Plum + Acid Lime) and its alternative colourways */
+const INK='#120A1A',LILAC='#F6EEFF';
+const PAL={video:['#3152FF',LILAC,'#3152FF'],sub:['#3a3f4c','#d7dae2','#8a90a0'],text:['#C8FF3D',INK,'#C8FF3D'],gfx:['#B98CFF',INK,'#B98CFF'],audio:['#5EE6A8',INK,'#5EE6A8'],pkg:['#8EC9FF',INK,'#8EC9FF'],
+  tangerine:['#FF7A1A',INK,'#FF7A1A'],bubblegum:['#F54278',INK,'#F54278'],lemon:['#F5E642',INK,'#F5E642'],cherry:['#E53945',LILAC,'#E53945'],lavender:['#C494E4',INK,'#C494E4'],slate:['#4b5568','#e8ecf3','#a3adc2']};
+const PAL_ORDER=['video','sub','text','gfx','audio','pkg','tangerine','bubblegum','lemon','cherry','lavender','slate'];
 const guessKind=n=>{n=String(n||'').toLowerCase();
   if(/包装|边框|pkg|package|frame|模板|片头|片尾/.test(n))return 'pkg';
   if(/字幕|sub|caption|srt|小字|英文|中文|歌词/.test(n))return 'sub';
