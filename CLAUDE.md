@@ -7,7 +7,7 @@ Someone has given you this repository and wants to review videos with it. TapCut
 Send them https://bystarryshen.github.io/tapcut/ — or https://bystarryshen.github.io/tapcut/?demo to open it with the example already loaded.
 
 - They add a video with 添加视频 (or drag it in). Everything is stored in their browser only (IndexedDB); nothing is uploaded.
-- If you can read their edit project (Premiere XML, FCPXML, CapCut/剪映 draft, SRT…), write a tracks JSON for them (format below) and tell them to load it with 导入轨道.
+- If you can read their edit project (Premiere XML, FCPXML, CapCut/剪映 draft, SRT…), write a tracks JSON for them (format below), save it next to them (e.g. Desktop) and tell them to drag that file onto the page. The page's 导入轨道 button only shows instructions; it does not open a file picker.
 - Comments stay in their browser. They can copy all comments from the ⋯ menu to send to you or an editor.
 
 Use this when they just want to review a video themselves, or when you cannot publish Claude artifacts.
@@ -55,7 +55,12 @@ If the person edits in CapCut or 剪映, build the tracks from their draft inste
 node tools/capcut2tracks.mjs "~/Movies/CapCut/User Data/Projects/com.lveditor.draft/<project>" > tracks.json
 ```
 
-(剪映: `~/Movies/JianyingPro/User Data/Projects/com.lveditor.draft/<project>`.) In the hosted page they can do the same themselves with 导入轨道 → CapCut / 剪映工程. Newer 剪映 versions encrypt the draft; then ask for an SRT export instead.
+(剪映: `~/Movies/JianyingPro/User Data/Projects/com.lveditor.draft/<project>`.) People ask for this in one sentence, e.g. 「把 ~/Movies/CapCut/User Data/Projects/com.lveditor.draft/0626 的 JSON 导入到 TapCut，对应视频「xxx.mp4」」 (the page's 导入轨道 button shows that sentence). The path may be a CapCut/剪映 project folder, its `draft_info.json` / `draft_content.json`, or a ready tracks JSON (validate it against the format below). Then:
+
+- Claude artifact: write `edits/<videoId>` = `{ data: JSON.stringify(tracks) }` (or `{ assetId, data: "" }` when it is large) for the video they named; if they named none and there are several, ask which. Replacing existing tracks drops any clip moves made in the page, so say so first if the current tracks have clips with `orig`.
+- Hosted page (data lives in their browser): you cannot write to it. Save the tracks JSON as a file and tell them to drag it onto the page.
+
+Newer 剪映 versions encrypt the draft; then ask for an SRT export instead.
 
 Rules, because the draft is the person's live project:
 

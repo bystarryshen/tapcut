@@ -33,7 +33,7 @@
 
 - 第一次用可以点 **试试示例**，会加载一段示例视频、示例轨道和几条示例留言。
 - 右上角 **添加视频** 选一个本地视频（或者直接拖进页面）。
-- 有剪辑轨道的话，点 **导入轨道** 选一个 JSON 文件（格式见下面）。没有也能直接按时间点留言。
+- 有剪辑轨道的话，跟 Claude 说「把 XXXX 的 JSON 导入到 TapCut」（见下面）。没有也能直接按时间点留言。
 - **所有东西只存在你这台电脑的这个浏览器里**（IndexedDB），不会上传到任何地方。换浏览器、清浏览器数据、无痕模式都会看不到。
 - 想把留言发给剪辑师：留言列表右上角 ⋯ →「复制全部留言」。
 
@@ -47,14 +47,18 @@
 - 想让 Claude 按留言改片：把页面发布成你自己的 Claude artifact（会先问你能不能开数据存储），帮你压审片版、上传视频、接好轨道。之后你留言，跟它说「去看审片台的留言」，它会逐条处理，改好的标成已完成，有问题标「需要你决定」。
 
 
-## 从 CapCut / 剪映导入
+## 导入轨道（CapCut / 剪映工程或轨道 JSON）
 
-点 **导入轨道 → CapCut / 剪映工程**，选工程文件夹里的 `draft_info.json`（剪映有时叫 `draft_content.json`）：
+跟 Claude 说一声：
 
-- CapCut：`~/Movies/CapCut/User Data/Projects/com.lveditor.draft/<工程名>/`
-- 剪映：`~/Movies/JianyingPro/User Data/Projects/com.lveditor.draft/<工程名>/`
+> 把 `~/Movies/CapCut/User Data/Projects/com.lveditor.draft/XXXX` 的 JSON 导入到 TapCut
 
-选文件时按 `⌘⇧G` 粘贴路径。主轨、画中画、文字、字幕、音乐 / 音效、特效会各自变成轨道，自动字幕变成文字稿。
+路径可以是 CapCut / 剪映的工程文件夹（里面的 `draft_info.json`，剪映有时叫 `draft_content.json`），也可以是一个轨道 JSON。页面右上角的 **导入轨道** 按钮会显示这句话，点「复制」就行。
+
+- CapCut 工程：`~/Movies/CapCut/User Data/Projects/com.lveditor.draft/<工程名>/`
+- 剪映工程：`~/Movies/JianyingPro/User Data/Projects/com.lveditor.draft/<工程名>/`
+
+主轨、画中画、文字、字幕、音乐 / 音效、特效会各自变成轨道，自动字幕变成文字稿。在 Claude 版审片台里，Claude 直接写进去；网页版的数据存在你的浏览器里，Claude 转好会给你一个 JSON 文件，拖进页面就导入了。
 
 - **只读取**，不会改动工程文件。
 - **素材链接不断**：每个片段记着原来连着的素材路径（`clip.src.path`，本地、移动硬盘、Google Drive 都原样保留，复合片段会列出里面的所有素材），鼠标停在片段上能看到。
@@ -94,7 +98,7 @@
 
 ## English
 
-**TapCut** is a single-file, Frame.io-style video review tool by **[Starry Shen](https://github.com/bystarryshen)**. Open https://bystarryshen.github.io/tapcut/, add a local video, optionally import its tracks straight from a CapCut / 剪映 project (`draft_info.json`, read-only, every clip keeps its media path) or from an edit-track JSON (see `example-tracks.json`), and leave comments on a frame, a range, or a specific clip on the timeline. Everything stays in your browser (IndexedDB); nothing is uploaded. It can also run as a Claude artifact with the `db`, `assets`, `user` and `ui` capabilities, so Claude can read and resolve the comments. The UI is in Chinese.
+**TapCut** is a single-file, Frame.io-style video review tool by **[Starry Shen](https://github.com/bystarryshen)**. Open https://bystarryshen.github.io/tapcut/, add a local video, optionally ask Claude to import its tracks from a CapCut / 剪映 project (read-only, every clip keeps its media path) or an edit-track JSON (see `example-tracks.json`), and leave comments on a frame, a range, or a specific clip on the timeline. Everything stays in your browser (IndexedDB); nothing is uploaded. It can also run as a Claude artifact with the `db`, `assets`, `user` and `ui` capabilities, so Claude can read and resolve the comments. The UI is in Chinese.
 
 ## License
 
