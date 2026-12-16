@@ -129,6 +129,7 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 .tb:hover{border-color:var(--acc2);color:#fff}
 #teBtn.on{background:#ffcf6b;border-color:#ffcf6b;color:#1a1505;font-weight:600}
 #tl.tedit .tlbar{background:#2a2414;box-shadow:inset 0 -1px 0 #ffcf6b55}
+#teSnap svg{width:15px;height:15px}#teSnap[aria-pressed=true]{color:#ffcf6b;background:#ffcf6b1f}
 #teInfo{color:#ffcf6b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 #tl.tedit #selInfo,#tl.tedit #trkInfo,#tl.tedit #tlInfo{display:none}
 .tlbar>*{flex:none;white-space:nowrap}.tlbar{min-width:0;overflow:hidden}
@@ -426,7 +427,9 @@ kbd{font:11px/1 "Geist Mono",ui-monospace,monospace;border:1px solid #3a3f4c;bor
         <b>时间线</b><span id="tlInfo"></span><span id="trkInfo"></span><span id="selInfo"></span><span id="teInfo" hidden></span>
         <span class="sp"></span>
         <button type="button" class="tb" id="teReset" hidden title="把这个视频里改过的片段全部恢复到原来的位置">全部还原</button>
+        <button class="ib" id="teSnap" hidden aria-pressed="true" title="自动吸附（N）" aria-label="自动吸附"></button>
         <button class="ib" id="teUndo" hidden title="撤销（⌘Z / Ctrl+Z）" aria-label="撤销">↶</button>
+        <button class="ib" id="teRedo" hidden title="重做（⇧⌘Z / Ctrl+Shift+Z）" aria-label="重做">↷</button>
         <button type="button" class="tb" id="teBtn" hidden aria-pressed="false" title="打开后可以拖动片段的位置、拖两端改长短">编辑轨道</button>
         <button class="ib" id="trkBtn" aria-haspopup="true" title="轨道：显示/隐藏、建议改动">轨道 ▾</button>
         <button class="ib" id="zout" aria-label="缩小时间线">−</button>
@@ -551,8 +554,8 @@ kbd{font:11px/1 "Geist Mono",ui-monospace,monospace;border:1px solid #3a3f4c;bor
     <section class="g-sec" id="g3c"><h3><span class="n">5</span>编辑轨道：拖动片段、改长短</h3>
       <div class="g-row"><div class="g-txt">
         <p>平时时间线只能看、不能改，免得手滑。想直接调整某个片段的时候，点时间线右上角的 <b>编辑轨道</b>，按钮变黄、时间线顶部变成黄色，就进入编辑模式了。</p>
-        <ul><li><b>拖动片段中间</b>：在这条轨道里左右移动位置，长度不变。</li><li><b>拖片段两端</b>：鼠标移到片段左右边缘，那一边会亮黄色，光标变成 <b>[↔</b> / <b>↔]</b>，按住拖动就能改入点或出点，跟剪辑软件一样。</li><li>拖的时候上方会显示时间；靠近播放头、别的片段边缘会自动吸附，按住 <kbd>Alt</kbd> 可以不吸附。</li><li>片段只能在自己的轨道里动，不会盖住同一条轨道上的其他片段。两个片段紧挨着（比如字幕）的时候，先把旁边那个缩短，腾出位置再移动。</li></ul>
-        <p>改过的片段底下有一条黄线。改动会自动保存，<b>↶</b> 或 <kbd>⌘Z</kbd> 撤销上一步，<b>全部还原</b> 把这个视频的片段都恢复原样。改完点 <b>完成编辑</b>。</p>
+        <ul><li><b>拖动片段中间</b>：在这条轨道里左右移动位置，长度不变。</li><li><b>拖片段两端</b>：鼠标移到片段左右边缘，那一边会亮黄色，光标变成 <b>[↔</b> / <b>↔]</b>，按住拖动就能改入点或出点，跟剪辑软件一样。</li><li>拖的时候上方会显示时间；靠近播放头、别的片段边缘会自动吸附。按 <kbd>N</kbd> 或工具栏的磁铁图标开关吸附，按住 <kbd>Alt</kbd> 临时不吸附。</li><li>先点一下片段选中它，把播放头放到片段中间，按 <kbd>Q</kbd> 剪掉播放头之前的部分，按 <kbd>W</kbd> 剪掉之后的部分（跟剪映一样）。</li><li>片段只能在自己的轨道里动，不会盖住同一条轨道上的其他片段。两个片段紧挨着（比如字幕）的时候，先把旁边那个缩短，腾出位置再移动。</li></ul>
+        <p>改过的片段底下有一条黄线。改动会自动保存，<b>↶</b> / <kbd>⌘Z</kbd> 撤销，<b>↷</b> / <kbd>⇧⌘Z</kbd> 重做，<b>全部还原</b> 把这个视频的片段都恢复原样。改完点 <b>完成编辑</b>。</p>
         <p>Claude 能看到哪些片段被改了、原来在哪，会照着新位置去改工程文件。</p>
       </div><div><div class="g-fig">
         <div style="display:flex;align-items:center;gap:6px;height:30px;padding:0 8px;background:#2a2414;border-radius:6px;font-size:11.5px;color:#ffcf6b"><b style="color:var(--ink)">时间线</b>&nbsp;· 编辑中 · 已改 1 处<span style="flex:1"></span><span style="color:#c9cdd6">↶</span><span style="border:1px solid #3a3f4c;border-radius:6px;padding:2px 7px;color:#c9cdd6">全部还原</span><span style="background:#ffcf6b;color:#1a1505;font-weight:600;border-radius:6px;padding:2px 7px">完成编辑</span></div>
@@ -613,7 +616,7 @@ kbd{font:11px/1 "Geist Mono",ui-monospace,monospace;border:1px solid #3a3f4c;bor
     <section class="g-sec" id="g8"><h3><span class="n">10</span>播放条</h3>
       <div class="g-row"><div class="g-txt">
         <p>进度条下的<b>头像</b>是留言位置：你的 Claude 头像是你的留言，橙色的是 Claude 的。红圈 = 需要你决定，变暗 = 已完成。点头像跳到那条留言。</p>
-        <p><b>1.0x</b>：点开是倍速滑杆（0.25x 到 1.75x），下面是音量滑杆。音量也可以按 <kbd>↑</kbd> <kbd>↓</kbd> 调。</p>
+        <p><b>1.0x</b>：点开是倍速滑杆（0.25x 到 1.75x），下面是音量滑杆。</p>
         <p><b>中间的时间码</b>：旁边的小箭头可以换显示方式（时:分:秒:帧 / 秒 / 帧数）。</p>
         <p>右边只有 <span class="g-ic"><i data-i="cc"></i></span> 文字稿和 <span class="g-ic"><i data-i="fs"></i></span> 全屏。</p>
       </div><div><div class="g-fig">
@@ -624,17 +627,25 @@ kbd{font:11px/1 "Geist Mono",ui-monospace,monospace;border:1px solid #3a3f4c;bor
       </div></div></div>
     </section>
     <section class="g-sec" id="g9"><h3><span class="n">11</span>快捷键</h3>
+      <p class="g-txt" style="margin:0 0 10px">跟 <b>剪映专业版 / CapCut</b> 的默认快捷键一样。Windows 上把 <kbd>⌘</kbd> 换成 <kbd>Ctrl</kbd>。</p>
       <div class="g-k">
-        <span><kbd>空格</kbd> / <kbd>K</kbd></span><span>播放 / 暂停</span>
-        <span><kbd>←</kbd> <kbd>→</kbd></span><span>后退 / 前进 1 秒，按住 <kbd>Shift</kbd> 是 5 秒</span>
-        <span><kbd>↑</kbd> <kbd>↓</kbd></span><span>音量大 / 小</span>
-        <span><kbd>,</kbd> <kbd>.</kbd></span><span>后退 / 前进一帧</span>
+        <span><kbd>空格</kbd></span><span>播放 / 暂停</span>
+        <span><kbd>J</kbd> <kbd>K</kbd> <kbd>L</kbd></span><span>倒放 / 暂停 / 播放，连按 <kbd>J</kbd> 或 <kbd>L</kbd> 加速（2×、4×、8×）</span>
+        <span><kbd>←</kbd> <kbd>→</kbd></span><span>后退 / 前进一帧，按住 <kbd>Shift</kbd> 是 1 秒</span>
+        <span><kbd>↑</kbd> <kbd>↓</kbd></span><span>跳到上一个 / 下一个剪辑点（片段的开头或结尾）</span>
+        <span><kbd>Home</kbd> <kbd>End</kbd></span><span>跳到开头 / 结尾</span>
+        <span><kbd>I</kbd> <kbd>O</kbd></span><span>设入点 / 出点，给一段区间留言</span>
+        <span><kbd>⌘=</kbd> <kbd>⌘-</kbd></span><span>放大 / 缩小时间线（<kbd>⌘</kbd> + 滚轮也行）</span>
+        <span><kbd>Shift</kbd>+<kbd>Z</kbd></span><span>时间线缩放到刚好放下整条片子</span>
+        <span><kbd>⇧⌘F</kbd></span><span>全屏预览，<kbd>Esc</kbd> 退出</span>
+        <span><kbd>⌘Z</kbd></span><span>撤销轨道改动</span>
+        <span><kbd>⇧⌘Z</kbd></span><span>重做（Windows 也可以 <kbd>Ctrl</kbd>+<kbd>Y</kbd>）</span>
+        <span><kbd>N</kbd></span><span>编辑轨道时，开 / 关自动吸附</span>
+        <span><kbd>Q</kbd> <kbd>W</kbd></span><span>编辑轨道时，选中的片段把播放头之前 / 之后的部分剪掉</span>
         <span><kbd>C</kbd></span><span>跳到输入框写留言</span>
-        <span><kbd>N</kbd> <kbd>P</kbd></span><span>跳到下一条 / 上一条留言</span>
         <span><kbd>Enter</kbd></span><span>发送（<kbd>Shift</kbd>+<kbd>Enter</kbd> 换行，<kbd>Esc</kbd> 离开输入框）</span>
         <span><kbd>⌘V</kbd></span><span>在输入框里粘贴截图</span>
-        <span><kbd>⌘</kbd> + 滚轮</span><span>缩放时间线</span>
-        <span><kbd>⌘Z</kbd></span><span>编辑轨道时撤销上一步</span>
+        <span><kbd>Shift</kbd>+<kbd>N</kbd> / <kbd>P</kbd></span><span>跳到下一条 / 上一条留言（剪映没有留言，所以用 Shift 避开吸附键）</span>
       </div>
     </section>
     <section class="g-sec" id="g10"><h3><span class="n">12</span>加新视频</h3>
@@ -707,7 +718,7 @@ const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('show');clear
 const note=m=>{const n=$('note');n.hidden=!m;n.textContent=m||''};
 const vid=()=>videos.find(x=>x.id===cur);
 const ed=()=>edits[cur]||null;
-let tEdit=false,teDrag=false,saveTimer=null,saveState='';const undoS=[];
+let tEdit=false,teDrag=false,saveTimer=null,saveState='',snapOn=LS('snap',true)!==false,inMark=false;const undoS=[],redoS=[];
 const dur=()=>isFinite(v.duration)&&v.duration>0?v.duration:(ed()?.duration||vid()?.duration||0);
 const ago=iso=>{const d=(Date.now()-new Date(iso))/1000;if(!(d>=0))return '';if(d<60)return '刚刚';if(d<3600)return Math.floor(d/60)+' 分钟前';if(d<86400)return Math.floor(d/3600)+' 小时前';if(d<172800)return '昨天';const t=new Date(iso);return (t.getMonth()+1)+'月'+t.getDate()+'日'};
 const norm=c=>({...c,status:c.status||(c.done?'done':'open'),replies:Array.isArray(c.replies)?c.replies:(c.reply?[{by:'claude',text:c.reply,at:c.updatedAt||c.createdAt}]:[]),att:Array.isArray(c.att)?c.att:[]});
@@ -731,7 +742,7 @@ function renderVideos(){
 }
 function selectVideo(id){
   cur=id||null;SS('v',cur);if(cur)vsel.value=cur;
-  if(sel&&sel.prevUseT!=null)useT=sel.prevUseT;sel=null;capT=null;endT=null;replyFor=null;txActive=-1;follow=true;
+  if(sel&&sel.prevUseT!=null)useT=sel.prevUseT;sel=null;capT=null;endT=null;inMark=false;replyFor=null;txActive=-1;follow=true;
   const x=vid();$('empty').hidden=!!x;$('relink').hidden=true;
   if(!x){v.removeAttribute('src');v.load();renderAll();return}
   const src=x.assetId?blob(x.assetId):local[x.id];
@@ -754,7 +765,7 @@ function tick(){
   if(a!==activeId){activeId=a;list.querySelectorAll('.c').forEach(n=>n.classList.toggle('on',n.dataset.id===a))}
 }
 let raf=0;const loopTick=()=>{tick();if(!v.paused)raf=requestAnimationFrame(loopTick)};
-v.addEventListener('play',()=>{if(!txt.value.trim()&&!sel){capT=null;endT=null;renderComposer()}cancelAnimationFrame(raf);raf=requestAnimationFrame(loopTick)});
+v.addEventListener('play',()=>{if(!txt.value.trim()&&!sel&&!inMark){capT=null;endT=null;renderComposer()}cancelAnimationFrame(raf);raf=requestAnimationFrame(loopTick)});
 ['pause','seeked','timeupdate','loadedmetadata'].forEach(ev=>v.addEventListener(ev,tick));
 v.addEventListener('loadedmetadata',async()=>{buildTimeline();renderAvatars();const x=vid();if(db&&x&&isFinite(v.duration)&&Math.abs((x.duration||0)-v.duration)>.5){try{await db.doc('videos/'+x.id).update({duration:+v.duration.toFixed(2)})}catch(e){}}});
 v.addEventListener('error',()=>{if(v.getAttribute('src'))toast('这个视频浏览器放不了，试试 MP4（H.264）')});
@@ -875,13 +886,43 @@ function setTEdit(on){
 }
 const modCount=E=>E?E.tracks.reduce((a,t)=>a+t.clips.filter(c=>c.orig).length,0):0;
 function updTeInfo(){
-  const n=modCount(ed()),u=undoS.some(x=>x.v===cur);
-  $('teInfo').hidden=!tEdit;$('teUndo').hidden=!tEdit;$('teUndo').disabled=!u;$('teUndo').style.opacity=u?'':'.35';$('teReset').hidden=!tEdit||!n;
-  $('teInfo').textContent=' · 编辑中'+(n?` · 已改 ${n} 处`:' · 拖中间移动，拖两端改长短')+(saveState?' · '+saveState:'');$('teInfo').title='拖片段中间：左右移动 · 拖两端：改长短 · 按住 Alt 不吸附 · ⌘Z 撤销';
+  const n=modCount(ed()),u=undoS.some(x=>x.v===cur),r=redoS.some(x=>x.v===cur);
+  $('teInfo').hidden=!tEdit;$('teReset').hidden=!tEdit||!n;$('teSnap').hidden=!tEdit;$('teSnap').setAttribute('aria-pressed',snapOn);$('teSnap').title='自动吸附：'+(snapOn?'开':'关')+'（N）';
+  [['teUndo',u],['teRedo',r]].forEach(([id,on])=>{const b=$(id);b.hidden=!tEdit;b.disabled=!on;b.style.opacity=on?'':'.35'});
+  $('teInfo').textContent=' · 编辑中'+(n?` · 已改 ${n} 处`:' · 拖中间移动，拖两端改长短')+(saveState?' · '+saveState:'');$('teInfo').title='拖片段中间：左右移动 · 拖两端：改长短 · N 开关吸附（按住 Alt 临时不吸附）· 选中片段后 Q / W 把入点 / 出点剪到播放头 · ⌘Z 撤销 · ⇧⌘Z 重做';
 }
 $('teBtn').onclick=()=>setTEdit(!tEdit);
-$('teUndo').onclick=()=>undoTE();
-$('teReset').onclick=()=>{const E=ed();if(!E)return;const list=[];E.tracks.forEach(t=>t.clips.forEach(c=>{if(c.orig){list.push({tr:t.id,id:c.id,t0:c.t0,t1:c.t1,orig:c.orig});c.t0=c.orig.t0;c.t1=c.orig.t1;delete c.orig}}));if(!list.length)return;undoS.push({v:cur,list});afterEdit(list.map(x=>x.tr));toast(`还原了 ${list.length} 个片段，按 ↶ 可以撤销`)};
+$('teUndo').onclick=()=>undoTE();$('teRedo').onclick=()=>redoTE();
+$('teSnap').innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v8a6 6 0 0 0 12 0V3"/><path d="M6 7h4M14 7h4"/></svg>';
+$('teSnap').onclick=()=>toggleSnap();
+function toggleSnap(){snapOn=!snapOn;SS('snap',snapOn);updTeInfo();toast('自动吸附：'+(snapOn?'开':'关'))}
+const snapC=k=>({t0:k.t0,t1:k.t1,orig:k.orig?{...k.orig}:null});
+const applyC=(k,x)=>{k.t0=x.t0;k.t1=x.t1;if(x.orig)k.orig={...x.orig};else delete k.orig};
+function commitEdit(targets,mutate,label){
+  const items=targets.map(x=>{const f=findClip(x.tr,x.id);return f&&f.clip?{tr:x.tr,id:x.id,k:f.clip,name:f.track.name+' · '+f.clip.label,b:snapC(f.clip)}:null}).filter(Boolean);
+  if(!items.length)return false;
+  mutate(items.map(i=>i.k));
+  items.forEach(i=>{const k=i.k;k.t0=+k.t0.toFixed(4);k.t1=+k.t1.toFixed(4);if(k.orig&&Math.abs(k.t0-k.orig.t0)<1e-6&&Math.abs(k.t1-k.orig.t1)<1e-6)delete k.orig;i.a=snapC(k)});
+  const ch=items.filter(i=>Math.abs(i.a.t0-i.b.t0)>1e-6||Math.abs(i.a.t1-i.b.t1)>1e-6);
+  if(!ch.length){buildTimeline();return false}
+  undoS.push({v:cur,label:label||(ch.length===1?ch[0].name:ch.length+' 个片段'),list:ch.map(({tr,id,b,a})=>({tr,id,b,a}))});
+  for(let i=redoS.length-1;i>=0;i--)if(redoS[i].v===cur)redoS.splice(i,1);
+  afterEdit(ch.map(i=>i.tr));return true;
+}
+function redoTE(){
+  for(let i=redoS.length-1;i>=0;i--){if(redoS[i].v!==cur)continue;
+    const u=redoS.splice(i,1)[0];u.list.forEach(x=>{const f=findClip(x.tr,x.id);if(f&&f.clip)applyC(f.clip,x.a)});undoS.push(u);
+    afterEdit(u.list.map(x=>x.tr));toast('重做：'+u.label);return}
+  toast('没有可以重做的改动');
+}
+function trimToPlayhead(left){
+  if(!tEdit)return toast('先打开「编辑轨道」，再用 Q / W 剪');
+  if(!sel||sel.id==='*')return toast('先点一下要剪的片段，再按 '+(left?'Q':'W'));
+  const f=findClip(sel.track,sel.id);if(!f||!f.clip)return;const t=q(v.currentTime||0),k=f.clip;
+  if(t<=k.t0+1/FPS||t>=k.t1-1/FPS)return toast('播放头要在这个片段里面');
+  commitEdit([{tr:sel.track,id:sel.id}],([c])=>{if(!c.orig)c.orig={t0:c.t0,t1:c.t1};if(left)c.t0=t;else c.t1=t},(left?'剪掉入点前':'剪掉出点后')+' · '+f.track.name+' · '+k.label);
+}
+$('teReset').onclick=()=>{const E=ed();if(!E)return;const tg=[];E.tracks.forEach(t=>t.clips.forEach(c=>{if(c.orig)tg.push({tr:t.id,id:c.id})}));if(commitEdit(tg,ks=>ks.forEach(c=>{c.t0=c.orig.t0;c.t1=c.orig.t1;delete c.orig}),'全部还原'))toast(`还原了 ${tg.length} 个片段，⌘Z 可以撤销`)};
 const q=t=>Math.round(t*FPS)/FPS;
 const clipSide=(c,x)=>{const r=c.getBoundingClientRect(),edge=Math.max(4,Math.min(9,r.width/3)),dx=x-r.left;return dx<edge?'l':dx>r.width-edge?'r':'m'};
 let hovClip=null;const clearHov=()=>{if(hovClip){hovClip.classList.remove('eL','eR');hovClip=null}};
@@ -900,7 +941,7 @@ function startClipDrag(e,c){
   const k=f.clip,o0=k.t0,o1=k.t1,len=o1-o0,minL=Math.min(len,3/FPS),sib=f.track.clips.filter(z=>z!==k);
   const lo=Math.max(0,...sib.filter(z=>z.t1<=o0+1e-6).map(z=>z.t1)),hi=Math.min(d,...sib.filter(z=>z.t0>=o1-1e-6).map(z=>z.t0));
   const pts=[0,d,v.currentTime||0,...sib.flatMap(z=>[z.t0,z.t1])],th=7*spp;
-  const snap=(t,alt)=>{if(alt)return null;let b=null,bd=th;for(const p of pts){const dd=Math.abs(p-t);if(dd<bd){bd=dd;b=p}}return b};
+  const snap=(t,alt)=>{if(alt||!snapOn)return null;let b=null,bd=th;for(const p of pts){const dd=Math.abs(p-t);if(dd<bd){bd=dd;b=p}}return b};
   let n0=o0,n1=o1,moved=false,blk=false;
   const tip=document.createElement('div');tip.id='teTip';
   clearHov();if(mode!=='m')$('tl').classList.add(mode==='l'?'trL':'trR');
@@ -924,17 +965,14 @@ function startClipDrag(e,c){
     teDrag=false;tip.remove();c.classList.remove('drag');$('tl').classList.remove('trL','trR');
     if(!moved){selectClip(f.track.id,k.id,true);return}
     if(Math.abs(n0-o0)<1e-6&&Math.abs(n1-o1)<1e-6){buildTimeline();return}
-    undoS.push({v:cur,list:[{tr:f.track.id,id:k.id,t0:o0,t1:o1,orig:k.orig}]});
-    if(!k.orig)k.orig={t0:o0,t1:o1};k.t0=+n0.toFixed(4);k.t1=+n1.toFixed(4);
-    if(Math.abs(k.t0-k.orig.t0)<1e-6&&Math.abs(k.t1-k.orig.t1)<1e-6)delete k.orig;
-    afterEdit([f.track.id]);
+    commitEdit([{tr:f.track.id,id:k.id}],([c])=>{if(!c.orig)c.orig={t0:o0,t1:o1};c.t0=n0;c.t1=n1},(mode==='m'?'移动':mode==='l'?'改入点':'改出点')+' · '+f.track.name+' · '+k.label);
   };
   c.addEventListener('pointermove',mv);c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);
 }
 function undoTE(){
   for(let i=undoS.length-1;i>=0;i--){if(undoS[i].v!==cur)continue;
-    const u=undoS.splice(i,1)[0];u.list.forEach(x=>{const f=findClip(x.tr,x.id);if(!f||!f.clip)return;f.clip.t0=x.t0;f.clip.t1=x.t1;if(x.orig)f.clip.orig=x.orig;else delete f.clip.orig});
-    afterEdit(u.list.map(x=>x.tr));toast('撤销了');return}
+    const u=undoS.splice(i,1)[0];u.list.forEach(x=>{const f=findClip(x.tr,x.id);if(f&&f.clip)applyC(f.clip,x.b)});redoS.push(u);
+    afterEdit(u.list.map(x=>x.tr));toast('撤销：'+u.label);return}
   toast('没有可以撤销的改动');
 }
 function afterEdit(trs){
@@ -956,10 +994,6 @@ async function saveEdits(vid){
   if(vid===cur)updTeInfo();
   setTimeout(()=>{if(saveState==='已保存'&&!saveTimer){saveState='';if(vid===cur)updTeInfo()}},2000);
 }
-document.addEventListener('keydown',e=>{
-  if(!tEdit||!(e.metaKey||e.ctrlKey)||e.shiftKey||(e.key!=='z'&&e.key!=='Z'))return;
-  if(/TEXTAREA|INPUT|SELECT/.test(e.target.tagName))return;e.preventDefault();undoTE();
-});
 
 function prepEdits(E){if(!E.transcript&&E.transcriptFrom){const t=E.tracks.find(x=>x.id===E.transcriptFrom);E.transcript=t?t.clips.map(c=>({t0:c.t0,t1:c.t1,text:c.full||c.label,sp:c.speaker})):[]}}
 
@@ -1341,22 +1375,60 @@ $('compose').addEventListener('submit',async e=>{
   const row={video:cur,t,end:useT&&endT!=null?+endT.toFixed(3):null,text,by:'me',uid:myId||null,status:'open',done:false,
     target:sel?{track:sel.track,trackName:sel.trackName,id:sel.id,label:sel.label,t0:sel.t0,t1:sel.t1}:null,
     att:att.map(x=>({id:x.id,name:x.name})),replies:[],createdAt:now,updatedAt:now};
-  const keepAtt=att;txt.value='';txt.style.height='';SS('d','');att=[];endT=null;capT=null;clearSel();note('');renderComposer();
+  inMark=false;const keepAtt=att;txt.value='';txt.style.height='';SS('d','');att=[];endT=null;capT=null;clearSel();note('');renderComposer();
   try{await db.collection('comments').add(row)}
   catch(err){if(!txt.value.trim()){txt.value=text;SS('d',text);att=keepAtt;renderComposer()}note(err?.code==='quota_exceeded'?'存储满了：删掉一些旧留言再试。':'没发出去，内容放回输入框了，请再试一次。'+(err?.message?'（'+err.message+'）':''))}
 });
 
-/* ---------- keys ---------- */
+/* ---------- keys: same defaults as 剪映 / CapCut desktop ---------- */
+let shut=0,shutRaf=0;
+const baseRate=()=>+$('rate').value||1;
+function stopShuttle(){if(shut<0){cancelAnimationFrame(shutRaf)}shut=0;v.playbackRate=baseRate()}
+function shuttle(dir){
+  if(!v.getAttribute('src'))return;
+  if(dir>0){if(shut<0)stopShuttle();shut=shut>0?Math.min(shut*2,8):1;v.playbackRate=baseRate()*shut;v.play().catch(()=>{});if(shut>1)toast('快进 '+shut+'×')}
+  else{if(shut>0)stopShuttle();v.pause();shut=shut<0?Math.max(shut*2,-8):-1;cancelAnimationFrame(shutRaf);let last=performance.now();
+    const step=now=>{if(shut>=0)return;const dt=(now-last)/1000;last=now;const t=v.currentTime+dt*shut*baseRate();if(t<=0){seek(0);shut=0;return}seek(t);shutRaf=requestAnimationFrame(step)};shutRaf=requestAnimationFrame(step);toast('倒放 '+(-shut)+'×')}
+}
+const stepFrames=n=>seek((Math.round((v.currentTime||0)*FPS)+n)/FPS+0.0005);
+function jumpEdit(next){
+  const E=ed(),t=v.currentTime||0,d=dur()||E?.duration||0;let pts=[0,d];
+  if(E){const hid=hiddenTracks();E.tracks.filter(x=>!hid.has(x.id)).forEach(x=>x.clips.forEach(c=>pts.push(c.t0,c.t1)))}
+  pts=[...new Set(pts.map(x=>q(x)))].sort((a,b)=>a-b);
+  const p=next?pts.find(x=>x>t+.5/FPS):[...pts].reverse().find(x=>x<t-.5/FPS);if(p!=null){v.pause();seek(p+0.0005)}
+}
+function markIn(){const t=v.currentTime||0;if(txt.value.trim()===''&&sel)clearSel();useT=true;capT=t;inMark=true;if(endT!=null&&endT<=t+.05)endT=null;renderComposer();toast('入点 '+fmt(t)+'，到结束的地方按 O')}
+function markOut(){const t=v.currentTime||0;if(capT==null||t<=capT+.05)return toast(capT==null?'先按 I 设入点':'出点要在入点后面');useT=true;endT=t;v.pause();renderComposer();toast('区间 '+fmt(capT)+' – '+fmt(t)+'，写留言吧')}
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){closePops();if(!$('lb').hidden)$('lb').hidden=true}
-  const tg=e.target.tagName;if(tg==='TEXTAREA'||tg==='INPUT'||tg==='SELECT'||e.metaKey||e.ctrlKey||e.altKey)return;
-  const k=e.key;
-  if(k===' '||k==='k'||k==='K'){if(tg==='BUTTON')return;e.preventDefault();toggle()}
-  else if(k==='ArrowUp'||k==='ArrowDown'){e.preventDefault();v.muted=false;v.volume=Math.min(1,Math.max(0,Math.round((v.volume+(k==='ArrowUp'?.05:-.05))*100)/100));toast('音量 '+Math.round(v.volume*100)+'%')}
-  else if(k==='ArrowLeft'||k==='ArrowRight'){e.preventDefault();seek(v.currentTime+(k==='ArrowLeft'?-1:1)*(e.shiftKey?5:1))}
-  else if(k===','||k==='.'){e.preventDefault();v.pause();seek(v.currentTime+(k===','?-1:1)/FPS)}
-  else if(k==='c'||k==='C'){e.preventDefault();txt.focus()}
-  else if(k==='n'||k==='N'||k==='p'||k==='P'){const cs=mine().filter(c=>c.t!=null).sort(byT),t=v.currentTime;const c=(k==='n'||k==='N')?cs.find(x=>x.t>t+.05):[...cs].reverse().find(x=>x.t<t-.05);if(c)jumpTo(c.id)}
+  const tg=e.target.tagName;if(tg==='TEXTAREA'||tg==='INPUT'||tg==='SELECT'||e.target.isContentEditable)return;
+  const k=e.key,K=k.length===1?k.toLowerCase():k,mod=e.metaKey||e.ctrlKey;
+  if(mod){
+    if(e.altKey)return;
+    if(K==='z'&&!e.shiftKey){e.preventDefault();undoTE()}
+    else if((K==='z'&&e.shiftKey)||(K==='y'&&e.ctrlKey&&!e.metaKey)){e.preventDefault();redoTE()}
+    else if(k==='='||k==='+'){e.preventDefault();setZoom(zoom*1.6)}
+    else if(k==='-'||k==='_'){e.preventDefault();setZoom(zoom/1.6)}
+    else if(K==='f'&&e.shiftKey){e.preventDefault();$('fs').click()}
+    return;
+  }
+  if(e.altKey)return;
+  if(k===' '){if(tg==='BUTTON')return;e.preventDefault();const was=shut;stopShuttle();if(was<0)return;toggle()}
+  else if(K==='k'){e.preventDefault();stopShuttle();v.pause()}
+  else if(K==='l'){e.preventDefault();shuttle(1)}
+  else if(K==='j'){e.preventDefault();shuttle(-1)}
+  else if(k==='ArrowLeft'||k==='ArrowRight'){e.preventDefault();stopShuttle();v.pause();const dir=k==='ArrowLeft'?-1:1;stepFrames(dir*(e.shiftKey?FPS:1))}
+  else if(k==='ArrowUp'||k==='ArrowDown'){e.preventDefault();stopShuttle();jumpEdit(k==='ArrowDown')}
+  else if(k==='Home'){e.preventDefault();stopShuttle();v.pause();seek(0)}
+  else if(k==='End'){e.preventDefault();stopShuttle();v.pause();seek(dur())}
+  else if(k===','||k==='.'){e.preventDefault();stopShuttle();v.pause();stepFrames(k===','?-1:1)}
+  else if(K==='z'&&e.shiftKey){e.preventDefault();setZoom(1);$('tlsc').scrollLeft=0}
+  else if(K==='i'&&!e.shiftKey){e.preventDefault();markIn()}
+  else if(K==='o'&&!e.shiftKey){e.preventDefault();markOut()}
+  else if(K==='n'&&!e.shiftKey){e.preventDefault();toggleSnap()}
+  else if((K==='q'||K==='w')&&!e.shiftKey){e.preventDefault();trimToPlayhead(K==='q')}
+  else if(K==='c'&&!e.shiftKey){e.preventDefault();txt.focus()}
+  else if(e.shiftKey&&(K==='n'||K==='p')){e.preventDefault();const cs=mine().filter(c=>c.t!=null).sort(byT),t=v.currentTime;const c=K==='n'?cs.find(x=>x.t>t+.05):[...cs].reverse().find(x=>x.t<t-.05);if(c)jumpTo(c.id)}
 });
 
 /* ---------- drop screenshots ---------- */
