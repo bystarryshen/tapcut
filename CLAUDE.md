@@ -79,7 +79,7 @@ The page's 导入 / 导出 panel shows this sentence. Clips moved or trimmed in 
 4. Write `tracks.after.json` back to `edits/<videoId>` (its clips no longer have `orig`, so the page shows them as settled), and tell them the backup path.
 5. If anything looks wrong: `node tools/tapcut2capcut.mjs --restore "<backup>" --draft "<project folder>"` (it backs up the current state first). `--backups "<project folder>"` lists the backups.
 
-Clips the tool skips (deleted in CapCut, changed in CapCut since the import, or stretched past the end of their media) are listed; tell them. With 主轨磁吸 on (`capcut.magnet`), CapCut closes gaps on the main track when it opens the project, so later main-track clips move up.
+Clips the tool skips (deleted in CapCut, changed in CapCut since the import, or stretched past the end of their media) are listed; tell them. Magnet main track: when the project has 主轨磁吸 on, the import marks the main track `magnet: true` and TapCut's 编辑轨道 behaves like CapCut there (only trims; later clips follow, no gaps; a head trim keeps the clip's start and records it in `ht`). The write-back uses `ht` for the media in-point, so CapCut opens the project exactly as TapCut shows it. Tracks imported before this have no `magnet`; re-import to get it.
 
 ## Tracks JSON
 

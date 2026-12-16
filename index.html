@@ -104,6 +104,7 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 .gut div,.gut .trk{height:28px;display:flex;align-items:center;gap:6px;padding:0 8px;font-size:12px;color:#c9cdd6;border-bottom:1px solid #1f222a;white-space:nowrap}
 .gut .rp{height:23px;position:sticky;top:0;z-index:2;background:var(--panel);border-bottom:1px solid var(--line)}
 .gut i{width:8px;height:8px;border-radius:2px;flex:none}
+.gut .trk .mg{width:12px;height:12px;flex:none;color:#ffcf6b;margin-left:-2px}
 .gut .trk{width:100%;text-align:left;font:inherit;font-size:12px;cursor:pointer;position:relative;overflow:hidden;text-overflow:ellipsis}
 .gut .trk:hover,.gut .trk.on{background:#ffffff0d;color:#fff}
 .gut .trk.has::after{content:"";position:absolute;right:6px;top:50%;margin-top:-3px;width:6px;height:6px;border-radius:50%;background:#ff8a3d}
@@ -567,7 +568,7 @@ kbd{font:11px/1 "Geist Mono",ui-monospace,monospace;border:1px solid #3a3f4c;bor
     <section class="g-sec" id="g3c"><h3><span class="n">5</span>编辑轨道：拖动片段、改长短</h3>
       <div class="g-row"><div class="g-txt">
         <p>平时时间线只能看、不能改，免得手滑。想直接调整某个片段的时候，点时间线右上角的 <b>编辑轨道</b>，按钮变黄、时间线顶部变成黄色，就进入编辑模式了。</p>
-        <ul><li><b>拖动片段中间</b>：在这条轨道里左右移动位置，长度不变。</li><li><b>拖片段两端</b>：鼠标移到片段左右边缘，那一边会亮黄色，光标变成 <b>[↔</b> / <b>↔]</b>，按住拖动就能改入点或出点，跟剪辑软件一样。</li><li>拖的时候上方会显示时间；靠近播放头、别的片段边缘会自动吸附。按 <kbd>N</kbd> 或工具栏的磁铁图标开关吸附，按住 <kbd>Alt</kbd> 临时不吸附。</li><li>先点一下片段选中它，把播放头放到片段中间，按 <kbd>Q</kbd> 剪掉播放头之前的部分，按 <kbd>W</kbd> 剪掉之后的部分（跟剪映一样）。</li><li>片段只能在自己的轨道里动，不会盖住同一条轨道上的其他片段。两个片段紧挨着（比如字幕）的时候，先把旁边那个缩短，腾出位置再移动。</li></ul>
+        <ul><li><b>拖动片段中间</b>：在这条轨道里左右移动位置，长度不变。</li><li><b>拖片段两端</b>：鼠标移到片段左右边缘，那一边会亮黄色，光标变成 <b>[↔</b> / <b>↔]</b>，按住拖动就能改入点或出点，跟剪辑软件一样。</li><li>拖的时候上方会显示时间；靠近播放头、别的片段边缘会自动吸附。按 <kbd>N</kbd> 或工具栏的磁铁图标开关吸附，按住 <kbd>Alt</kbd> 临时不吸附。</li><li>先点一下片段选中它，把播放头放到片段中间，按 <kbd>Q</kbd> 剪掉播放头之前的部分，按 <kbd>W</kbd> 剪掉之后的部分（跟剪映一样）。</li><li><b>主轨磁吸</b>：从 CapCut 导入的工程如果开着主轨磁吸，主轨名字旁会有一个黄色磁铁，这条轨道也跟 CapCut 一样：只能改长短，后面的片段自动跟上，不留空隙。没开磁吸的就照常自由拖。</li><li>片段只能在自己的轨道里动，不会盖住同一条轨道上的其他片段。两个片段紧挨着（比如字幕）的时候，先把旁边那个缩短，腾出位置再移动。</li></ul>
         <p>改过的片段底下有一条黄线。改动会自动保存，<b>↶</b> / <kbd>⌘Z</kbd> 撤销，<b>↷</b> / <kbd>⇧⌘Z</kbd> 重做，<b>全部还原</b> 把这个视频的片段都恢复原样。改完点 <b>完成编辑</b>。</p>
         <p>Claude 能看到哪些片段被改了、原来在哪，会照着新位置去改工程文件。</p>
       </div><div><div class="g-fig">
@@ -836,7 +837,7 @@ function buildTimeline_(){
   }else{
     const hid=hiddenTracks(),TR=E.tracks.filter(t=>!hid.has(t.id));
     const trHas=new Set(mine().filter(c=>c.target&&c.target.id==='*'&&norm(c).status!=='done').map(c=>c.target.track));
-    gut.innerHTML='<div class="rp"></div>'+TR.map(t=>`<button type="button" class="trk${trHas.has(t.id)?' has':''}" data-tr="${esc(t.id)}" title="${esc(t.name)}：点一下给这条轨道提意见或隐藏"><i style="background:${KIND_COLOR[t.kind]||'#888'}"></i>${esc(t.name)}</button>`).join('');
+    gut.innerHTML='<div class="rp"></div>'+TR.map(t=>`<button type="button" class="trk${trHas.has(t.id)?' has':''}" data-tr="${esc(t.id)}" title="${esc(t.name)}：点一下给这条轨道提意见或隐藏"><i style="background:${KIND_COLOR[t.kind]||'#888'}"></i>${esc(t.name)}${isMag(t)?'<svg class="mg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><title>主轨磁吸（跟 CapCut 一样）：改长短时后面的片段自动跟上，不留空隙</title><path d="M6 3v8a6 6 0 0 0 12 0V3"/><path d="M6 7h4M14 7h4"/></svg>':''}</button>`).join('');
     const has=new Set(mine().filter(c=>c.target&&norm(c).status!=='done').map(c=>c.target.track+'/'+c.target.id));
     lanes.innerHTML=TR.map(t=>`<div class="lane" data-tr="${esc(t.id)}">${t.clips.length?t.clips.map(c=>`<div class="clip k-${t.kind}${has.has(t.id+'/'+c.id)?' has':''}${c.orig?' mod':''}${sel&&sel.track===t.id&&sel.id===c.id?' sel':''}" data-tr="${esc(t.id)}" data-id="${esc(c.id)}" style="left:${c.t0/E.duration*100}%;width:calc(${(c.t1-c.t0)/E.duration*100}% - 1px)" title="${esc(t.name+' · '+(c.full||c.label)+'\n'+fmt(c.t0)+' – '+fmt(c.t1)+(c.src&&c.src.path?'\n素材：'+c.src.path:''))}">${esc(c.label)}</div>`).join(''):`<span class="empty">这条片子没有${esc(t.name)}</span>`}</div>`).join('');
     $('tlInfo').textContent=' · '+E.tracks.length+' 条轨道';$('tlInfo').title='Claude 按这个视频的项目文件自动匹配的轨道'+(E.source?'：'+E.source:'');
@@ -910,14 +911,16 @@ $('teUndo').onclick=()=>undoTE();$('teRedo').onclick=()=>redoTE();
 $('teSnap').innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v8a6 6 0 0 0 12 0V3"/><path d="M6 7h4M14 7h4"/></svg>';
 $('teSnap').onclick=()=>toggleSnap();
 function toggleSnap(){snapOn=!snapOn;SS('snap',snapOn);updTeInfo();toast('自动吸附：'+(snapOn?'开':'关'))}
-const snapC=k=>({t0:k.t0,t1:k.t1,orig:k.orig?{...k.orig}:null});
-const applyC=(k,x)=>{k.t0=x.t0;k.t1=x.t1;if(x.orig)k.orig={...x.orig};else delete k.orig};
+const snapC=k=>({t0:k.t0,t1:k.t1,ht:k.ht||0,orig:k.orig?{...k.orig}:null});
+const isMag=t=>!!(t&&t.magnet);
+const applyC=(k,x)=>{k.t0=x.t0;k.t1=x.t1;if(x.ht)k.ht=x.ht;else delete k.ht;if(x.orig)k.orig={...x.orig};else delete k.orig};
 function commitEdit(targets,mutate,label){
   const items=targets.map(x=>{const f=findClip(x.tr,x.id);return f&&f.clip?{tr:x.tr,id:x.id,k:f.clip,name:f.track.name+' · '+f.clip.label,b:snapC(f.clip)}:null}).filter(Boolean);
   if(!items.length)return false;
   mutate(items.map(i=>i.k));
-  items.forEach(i=>{const k=i.k;k.t0=+k.t0.toFixed(4);k.t1=+k.t1.toFixed(4);if(k.orig&&Math.abs(k.t0-k.orig.t0)<1e-6&&Math.abs(k.t1-k.orig.t1)<1e-6)delete k.orig;i.a=snapC(k)});
-  const ch=items.filter(i=>Math.abs(i.a.t0-i.b.t0)>1e-6||Math.abs(i.a.t1-i.b.t1)>1e-6);
+  items.forEach(i=>{const k=i.k;k.t0=+k.t0.toFixed(4);k.t1=+k.t1.toFixed(4);if(k.ht)k.ht=+k.ht.toFixed(4);if(!k.ht)delete k.ht;if(k.orig&&!k.ht&&Math.abs(k.t0-k.orig.t0)<1e-6&&Math.abs(k.t1-k.orig.t1)<1e-6)delete k.orig;i.a=snapC(k)});
+  {const E=ed();if(E){const end=Math.max(...E.tracks.flatMap(t=>t.clips.map(c=>c.t1)),0);if(end>E.duration)E.duration=+end.toFixed(3)}}
+  const ch=items.filter(i=>Math.abs(i.a.t0-i.b.t0)>1e-6||Math.abs(i.a.t1-i.b.t1)>1e-6||i.a.ht!==i.b.ht);
   if(!ch.length){buildTimeline();return false}
   undoS.push({v:cur,label:label||(ch.length===1?ch[0].name:ch.length+' 个片段'),list:ch.map(({tr,id,b,a})=>({tr,id,b,a}))});
   for(let i=redoS.length-1;i>=0;i--)if(redoS[i].v===cur)redoS.splice(i,1);
@@ -934,9 +937,10 @@ function trimToPlayhead(left){
   if(!sel||sel.id==='*')return toast('先点一下要剪的片段，再按 '+(left?'Q':'W'));
   const f=findClip(sel.track,sel.id);if(!f||!f.clip)return;const t=q(v.currentTime||0),k=f.clip;
   if(t<=k.t0+1/FPS||t>=k.t1-1/FPS)return toast('播放头要在这个片段里面');
-  commitEdit([{tr:sel.track,id:sel.id}],([c])=>{if(!c.orig)c.orig={t0:c.t0,t1:c.t1};if(left)c.t0=t;else c.t1=t},(left?'剪掉入点前':'剪掉出点后')+' · '+f.track.name+' · '+k.label);
+  if(isMag(f.track)){const dl=left?k.t0-t:t-k.t1;rippleTrim(f.track,k,k.t1-k.t0+dl,left,(left?'剪掉入点前':'剪掉出点后')+' · '+f.track.name+' · '+k.label);return}
+  commitEdit([{tr:sel.track,id:sel.id}],([c])=>{if(!c.orig)c.orig={t0:c.t0,t1:c.t1};if(left){c.ht=(c.ht||0)+(t-c.t0);c.t0=t}else c.t1=t},(left?'剪掉入点前':'剪掉出点后')+' · '+f.track.name+' · '+k.label);
 }
-$('teReset').onclick=()=>{const E=ed();if(!E)return;const tg=[];E.tracks.forEach(t=>t.clips.forEach(c=>{if(c.orig)tg.push({tr:t.id,id:c.id})}));if(commitEdit(tg,ks=>ks.forEach(c=>{c.t0=c.orig.t0;c.t1=c.orig.t1;delete c.orig}),'全部还原'))toast(`还原了 ${tg.length} 个片段，⌘Z 可以撤销`)};
+$('teReset').onclick=()=>{const E=ed();if(!E)return;const tg=[];E.tracks.forEach(t=>t.clips.forEach(c=>{if(c.orig)tg.push({tr:t.id,id:c.id})}));if(commitEdit(tg,ks=>ks.forEach(c=>{c.t0=c.orig.t0;c.t1=c.orig.t1;delete c.orig;delete c.ht}),'全部还原'))toast(`还原了 ${tg.length} 个片段，⌘Z 可以撤销`)};
 const q=t=>Math.round(t*FPS)/FPS;
 const clipSide=(c,x)=>{const r=c.getBoundingClientRect(),edge=Math.max(4,Math.min(9,r.width/3)),dx=x-r.left;return dx<edge?'l':dx>r.width-edge?'r':'m'};
 let hovClip=null;const clearHov=()=>{if(hovClip){hovClip.classList.remove('eL','eR');hovClip=null}};
@@ -948,6 +952,13 @@ $('tlin').addEventListener('pointermove',e=>{
   c.title=sd==='m'?'拖动：左右移动位置':sd==='l'?'拖动：改入点（开始时间）':'拖动：改出点（结束时间）';
 });
 $('tlin').addEventListener('pointerleave',clearHov);
+/* magnet main track (CapCut 主轨磁吸): a clip keeps its start, its new length pushes or pulls every later clip */
+function rippleTrim(tr,k,newLen,head,label){
+  const d=newLen-(k.t1-k.t0);if(Math.abs(d)<1e-6)return false;
+  const later=tr.clips.filter(z=>z!==k&&z.t0>=k.t1-1e-6);
+  return commitEdit([k,...later].map(z=>({tr:tr.id,id:z.id})),ks=>ks.forEach((z,i)=>{if(!z.orig)z.orig={t0:z.t0,t1:z.t1};
+    if(i===0){z.t1=z.t0+newLen;if(head)z.ht=(z.ht||0)-d}else{z.t0+=d;z.t1+=d}}),label);
+}
 function startClipDrag(e,c){
   const f=findClip(c.dataset.tr,c.dataset.id),E=ed();if(!f||!f.clip||!E)return;
   e.preventDefault();const tl=$('tlin'),W=tl.offsetWidth,d=E.duration,spp=d/W,r=c.getBoundingClientRect();
@@ -957,6 +968,8 @@ function startClipDrag(e,c){
   const pts=[0,d,v.currentTime||0,...sib.flatMap(z=>[z.t0,z.t1])],th=7*spp;
   const snap=(t,alt)=>{if(alt||!snapOn)return null;let b=null,bd=th;for(const p of pts){const dd=Math.abs(p-t);if(dd<bd){bd=dd;b=p}}return b};
   let n0=o0,n1=o1,moved=false,blk=false;
+  const mag=isMag(f.track),laterEls=mag?[...c.parentNode.querySelectorAll('.clip')].filter(z=>{const x=findClip(z.dataset.tr,z.dataset.id)?.clip;return x&&x!==k&&x.t0>=o1-1e-6}).map(z=>[z,findClip(z.dataset.tr,z.dataset.id).clip]):[];
+  let nl=len;
   const tip=document.createElement('div');tip.id='teTip';
   clearHov();if(mode!=='m')$('tl').classList.add(mode==='l'?'trL':'trR');
   try{c.setPointerCapture(e.pointerId)}catch(_){}teDrag=true;
@@ -964,6 +977,14 @@ function startClipDrag(e,c){
     const dx=ev.clientX-e.clientX;if(!moved&&Math.abs(dx)<3)return;
     if(!moved){moved=true;c.classList.add('drag');document.body.append(tip);v.pause()}
     const dt=dx*spp;
+    if(mag){
+      if(mode==='m'){tip.textContent='主轨开着磁吸（跟 CapCut 一样）：拖两端改长短，后面的片段会自动跟上';const rr=c.getBoundingClientRect();tip.style.left=rr.left+rr.width/2+'px';tip.style.top=rr.top-6+'px';return}
+      nl=Math.max(minL,q(mode==='l'?len-dt:len+dt));const dd=nl-len;n0=o0;n1=o0+nl;
+      c.style.left=n0/d*100+'%';c.style.width=`calc(${nl/d*100}% - 1px)`;
+      laterEls.forEach(([z,x])=>{z.style.left=(x.t0+dd)/d*100+'%'});
+      seek(mode==='l'?o0:Math.max(n0,n1-1/FPS));
+      const rr=c.getBoundingClientRect();tip.style.left=(mode==='r'?rr.right:rr.left)+'px';tip.style.top=rr.top-6+'px';
+      tip.textContent=`${mode==='l'?'入点':'出点'} · 长 ${nl.toFixed(2)}s · 后面的片段${dd<0?'往前':'往后'} ${Math.abs(dd).toFixed(2)}s`;return}
     if(mode==='m'){let a=o0+dt;const s0=snap(a,ev.altKey),s1=snap(a+len,ev.altKey);
       if(s0!=null&&(s1==null||Math.abs(s0-a)<=Math.abs(s1-a-len)))a=s0;else if(s1!=null)a=s1-len;else a=q(a);
       const w=a;a=Math.max(lo,Math.min(hi-len,a));blk=Math.abs(w-a)>1e-6&&(a===lo&&lo>0||a===hi-len&&hi<d);n0=a;n1=a+len;seek(n0)}
@@ -978,8 +999,9 @@ function startClipDrag(e,c){
     c.removeEventListener('pointermove',mv);c.removeEventListener('pointerup',up);c.removeEventListener('pointercancel',up);
     teDrag=false;tip.remove();c.classList.remove('drag');$('tl').classList.remove('trL','trR');
     if(!moved){selectClip(f.track.id,k.id,true);return}
+    if(mag){if(mode==='m'||!rippleTrim(f.track,k,nl,mode==='l',(mode==='l'?'改入点':'改出点')+' · '+f.track.name+' · '+k.label))buildTimeline();return}
     if(Math.abs(n0-o0)<1e-6&&Math.abs(n1-o1)<1e-6){buildTimeline();return}
-    commitEdit([{tr:f.track.id,id:k.id}],([c])=>{if(!c.orig)c.orig={t0:o0,t1:o1};c.t0=n0;c.t1=n1},(mode==='m'?'移动':mode==='l'?'改入点':'改出点')+' · '+f.track.name+' · '+k.label);
+    commitEdit([{tr:f.track.id,id:k.id}],([c])=>{if(!c.orig)c.orig={t0:o0,t1:o1};if(mode==='l')c.ht=(c.ht||0)+(n0-o0);c.t0=n0;c.t1=n1},(mode==='m'?'移动':mode==='l'?'改入点':'改出点')+' · '+f.track.name+' · '+k.label);
   };
   c.addEventListener('pointermove',mv);c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);
 }
@@ -1110,7 +1132,7 @@ function capcutToTracks(d,fileName){
       if(cmp){const inner=[];const im=cmp.x.draft.materials||{};['videos','audios'].forEach(k=>(im[k]||[]).forEach(v=>{if(v.path&&!inner.some(z=>z.path===v.path))inner.push({path:v.path,name:v.material_name||v.name||base(v.path),type:v.type})}));
         c.src={...(c.src||{}),name:c.src?.name||label,type:'compound',matId:s.material_id,segId:s.id,inner};if(!c.src.path&&inner.length)c.src.path=inner.map(z=>z.path).join(' ｜ ')}
       return c}).sort((a,b)=>a.t0-b.t0);
-    out.push({id,name:nm(name),kind,clips,capcut:{index:ti,type:t.type,trackId:t.id}});
+    const tk={id,name:nm(name),kind,clips,capcut:{index:ti,type:t.type,trackId:t.id}};if(name==='主轨'&&d.config?.maintrack_adsorb)tk.magnet=true;out.push(tk);
   });
   const order={video:0,gfx:1,text:2,sub:3,pkg:4,audio:5};
   out.sort((a,b)=>(order[a.kind]??9)-(order[b.kind]??9)||a.capcut.index-b.capcut.index);

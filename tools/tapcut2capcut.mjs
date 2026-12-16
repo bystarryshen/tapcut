@@ -97,13 +97,18 @@ for (const t of E.tracks || []) for (const c of t.clips || []) {
   if (Math.abs(tr.start - o0) > 2000 || Math.abs(tr.start + tr.duration - o1) > 2000) {
     if (!has('--force')) { skipped.push(name + '：CapCut 里这个片段导入后又改过，没覆盖（加 --force 强制）'); continue; }
   }
-  const n0 = Math.round(c.t0 * US), n1 = Math.round(c.t1 * US);
+  let n0 = Math.round(c.t0 * US), n1 = Math.round(c.t1 * US);
   if (n1 <= n0) { skipped.push(name + '：长度不对'); continue; }
+  const trimmed = Math.abs((n1 - n0) - tr.duration) > 1000 || !!c.ht;   // TapCut rounds to 0.1 ms; a pure move keeps its exact length
+  if (!trimmed) n1 = n0 + tr.duration;
   const next = { target: { start: n0, duration: n1 - n0 } };
   const sr = s.source_timerange;
-  if (sr && n1 - n0 !== tr.duration) {             // a trim: the media in/out follows (move keeps it)
-    const speed = s.speed || 1, dStart = n0 - tr.start;
-    const src = { start: Math.round(sr.start + dStart * speed), duration: Math.round((n1 - n0) * speed) };
+  // A trim moves the media in/out with it (a plain move keeps it). `ht` is how far the head was trimmed in
+  // TapCut since the import (a magnet main track trims the head without moving the clip's start).
+  if (sr && trimmed) {
+    const speed = s.speed || 1;
+    const start = c.ht != null && c.src?.in != null ? (c.src.in + c.ht) * US * speed : sr.start + (n0 - tr.start) * speed;
+    const src = { start: Math.round(start), duration: Math.round((n1 - n0) * speed) };
     const m = mats.get(s.material_id), len = m?.duration;
     if (src.start < 0 || (len && m.type !== 'photo' && src.start + src.duration > len + 1000)) {
       skipped.push(name + '：拉长到素材本身之外了，素材没那么长'); continue;
@@ -114,8 +119,11 @@ for (const t of E.tracks || []) for (const c of t.clips || []) {
 }
 
 const mainTrack = (d.tracks || []).find(t => t.type === 'video' && !(t.flag & 2));
-const magnetNote = d.config?.maintrack_adsorb && changed.some(x => mainTrack?.segments.includes(x.s))
-  ? '\n注意：这个工程开着「主轨磁吸」，CapCut 打开时会把主轨上的空隙合上，主轨后面的片段会跟着往前挪。' : '';
+// With 主轨磁吸 on, CapCut closes any gap left on the main track when it opens the project.
+const gapLeft = (() => { if (!d.config?.maintrack_adsorb || !mainTrack) return false;
+  const ends = mainTrack.segments.map(s => { const x = changed.find(z => z.s === s); const r = x ? x.next.target : s.target_timerange; return [r.start, r.start + r.duration]; }).sort((a, b) => a[0] - b[0]);
+  return ends.some((r, i) => i && r[0] - ends[i - 1][1] > 1000) || (ends[0] && ends[0][0] > 1000); })();
+const magnetNote = gapLeft ? '\n注意：这个工程开着「主轨磁吸」，主轨上会留出空隙；CapCut 打开时会把空隙合上，后面的片段会往前挪。（在 TapCut 里重新导入这个工程，主轨就会跟 CapCut 一样磁吸。）' : '';
 if (!changed.length) { console.error('没有要写回的改动。' + (skipped.length ? '\n跳过：\n  ' + skipped.join('\n  ') : '')); process.exit(skipped.length ? 3 : 0); }
 const fmt = us => (us / US).toFixed(2) + 's';
 const report = changed.map(({ name, s, next }) => `  ${name} ${fmt(s.target_timerange.start)}–${fmt(s.target_timerange.start + s.target_timerange.duration)} → ${fmt(next.target.start)}–${fmt(next.target.start + next.target.duration)}${next.source ? '（素材入点 ' + fmt(next.source.start) + '）' : ''}`).join('\n');
@@ -128,7 +136,7 @@ for (const { s, next, c } of changed) {
   s.target_timerange = next.target;
   if (next.source) s.source_timerange = next.source;
   if (c.src && next.source) { c.src.in = +(next.source.start / US).toFixed(4); c.src.out = +((next.source.start + next.source.duration) / US).toFixed(4); }
-  delete c.orig;
+  delete c.orig; delete c.ht;
 }
 let end = 0; for (const t of d.tracks) for (const s of t.segments) end = Math.max(end, s.target_timerange.start + s.target_timerange.duration);
 d.duration = end;
