@@ -5,6 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TapCut · 审片台</title>
+<script type="application/json" id="claude-artifacts-manifest">{"permissions":["full-access"]}</script>
 <meta name="author" content="Starry Shen">
 <meta name="claude:search" content="A dark Frame.io-style video review room with an editing timeline. Tracks (A-roll, subtitles, text stickers, info boards, packaging, SFX) sit under the video; click a clip to comment on that exact element, or pause and comment at a timecode. Comments panel on the right with filter, sort, search, replies, pasted screenshots and statuses (open, done, needs a decision). A transcript panel follows playback like YouTube captions.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -29,7 +30,16 @@ h1{font-size:17px;margin:0 6px 0 0;font-weight:700;letter-spacing:.02em}
 #impPop .say{display:flex;gap:8px;align-items:flex-start;background:#0e0f13;border:1px solid #3a3f4c;border-radius:10px;padding:9px 10px;color:var(--ink)}
 #impPop .say span{flex:1;min-width:0;word-break:break-all}
 #impPop ul{margin:0;padding-left:18px}#impPop li{margin:2px 0}
-#impPop .path{display:flex;gap:6px;align-items:center;margin-top:6px}
+#impDesk{display:grid;gap:8px;padding-bottom:10px;margin-bottom:2px;border-bottom:1px solid var(--line)}
+#impDesk:empty{display:none}
+#impDesk .st{color:var(--mute);font-size:12px}#impDesk .st b{color:var(--ok);font-weight:600}
+#impDesk .row{display:flex;gap:8px;align-items:center}
+#impDesk select{flex:1;min-width:0;height:32px;border-radius:8px;background:#0e0f13;border:1px solid #3a3f4c;color:var(--ink);padding:0 8px;font:inherit}
+#impDesk .go{height:32px;padding:0 14px;border-radius:8px;background:var(--acc);color:#fff;font-weight:600;flex:none}
+#impDesk .go:disabled{opacity:.5;cursor:default}
+#impDesk .big{height:34px;border-radius:9px;background:var(--acc);color:#fff;font-weight:600;padding:0 14px;justify-self:start}
+#impDesk .warn{color:#ffcf6b;font-size:11.5px}
+#impSay2{color:var(--mute);font-size:12px;margin:0}#impPop .path{display:flex;gap:6px;align-items:center;margin-top:6px}
 #impPop code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#0e0f13;border:1px solid var(--line);border-radius:6px;padding:3px 6px;font:11.5px/1.4 "Geist Mono",ui-monospace,monospace;color:#d7dae2}
 #impPop .cp{border:1px solid #3a3f4c;border-radius:6px;padding:2px 8px;color:#c9cdd6;font-size:11.5px;flex:none}
 #impPop .note{color:var(--dim);font-size:11.5px;margin-top:6px}
@@ -366,8 +376,10 @@ kbd{font:11px/1 "Geist Mono",ui-monospace,monospace;border:1px solid #3a3f4c;bor
     <button class="btn pri" id="addV" hidden>添加视频</button><button class="btn" id="addE" aria-haspopup="true" title="怎么把剪辑工程的轨道导进来">导入轨道</button>
     <input type="file" id="vFile" accept="video/*" hidden><input type="file" id="eFile" accept=".json,application/json" hidden>
     <div class="pop menu" id="impPop" hidden>
-      <h4>导入轨道：跟 Claude 说一声就行</h4>
+      <h4>导入轨道</h4>
       <div class="ix">
+        <div id="impDesk"></div>
+        <p id="impSay2">跟 Claude 说一声就行：</p>
         <div class="say"><span id="impSay"></span><button type="button" class="cp" data-cp="impSay">复制</button></div>
         <ul>
           <li>把里面的路径换成你的文件：CapCut / 剪映工程文件夹（或里面的 <code style="display:inline;padding:0 4px">draft_info.json</code>），或者一个轨道 JSON。</li>
@@ -1110,18 +1122,104 @@ function capcutToTracks(d,fileName){
   if(sub)E.transcriptFrom=sub.id;
   return E;
 }
+/* desktop app: installed TapCut reads local CapCut / 剪映 projects (read-only) */
+let desk=null,deskProj=null,deskBusy=false;
+const CC_ROOTS=[['CapCut','~/Movies/CapCut/User Data/Projects/com.lveditor.draft'],['剪映','~/Movies/JianyingPro/User Data/Projects/com.lveditor.draft']];
+async function initDesk(){
+  if(LOCAL)return;try{desk=await claude.use('desktop')}catch(_){desk=null}
+  if(!desk)return;
+  if(desk.fs){try{desk.app.dock.setIcon(drawAppIcon()).catch(()=>{})}catch(_){}
+    let st='unavailable';try{st=await desk.permissions.state('full-access')}catch(_){}
+    if(st==='granted')scanProjects().catch(()=>{});
+    if(!LS('deskSeen',false)){SS('deskSeen',true);setTimeout(()=>{if($('impPop').hidden)$('addE').click()},800)}}
+  if(!$('impPop').hidden)renderDesk();
+}
+function drawAppIcon(){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');
+  const r=56,x=16,y=16,w=224;g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+w,r);g.arcTo(x+w,y+w,x,y+w,r);g.arcTo(x,y+w,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();
+  const gr=g.createLinearGradient(0,16,0,240);gr.addColorStop(0,'#8b7dff');gr.addColorStop(1,'#4f5bd5');g.fillStyle=gr;g.fill();
+  g.fillStyle='#ffffff';g.beginPath();g.moveTo(98,78);g.lineTo(98,178);g.lineTo(180,128);g.closePath();g.fill();
+  g.fillStyle='#c8ff3d';g.beginPath();g.arc(186,186,22,0,Math.PI*2);g.fill();return c.toDataURL('image/png')}
+async function scanProjects(){
+  const out=[];
+  for(const [app,root] of CC_ROOTS){
+    if(!await desk.fs.exists(root))continue;
+    for(const e of await desk.fs.readdir(root)){
+      if(!e.isDirectory||e.name.startsWith('.'))continue;
+      const dir=root+'/'+e.name;let file=null;
+      for(const n of ['draft_info.json','draft_content.json'])if(await desk.fs.exists(dir+'/'+n)){file=dir+'/'+n;break}
+      if(!file)continue;
+      let name=e.name,dd=0,mt=0;
+      try{const m=JSON.parse(await desk.fs.readFile(dir+'/draft_meta_info.json','utf8'));name=m.draft_name||name;dd=(m.tm_duration||0)/1e6;mt=(m.tm_draft_modified||0)/1e3}catch(_){}
+      if(!mt)try{mt=(await desk.fs.stat(file)).mtimeMs}catch(_){}
+      out.push({app,name,dir,file,dur:dd,mt});
+    }
+  }
+  out.sort((a,b)=>b.mt-a.mt);deskProj=out;return out;
+}
+const ymd=ms=>{if(!ms)return '';const d=new Date(ms);return `${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`};
+async function renderDesk(){
+  const box=$('impDesk');if(!box)return;
+  const say=on=>{$('impSay2').textContent=on?'或者跟 Claude 说一声：':'跟 Claude 说一声就行：'};
+  if(!desk){box.innerHTML='';say(false);return}
+  if(!desk.fs){
+    let st='unavailable';try{st=await desk.install.state()}catch(_){}
+    if(st==='available'){box.innerHTML=`<button type="button" class="big" id="dkInstall">安装 TapCut 到电脑</button><div class="st">装成电脑上的 App 后，会自动连上本地的 CapCut / 剪映，工程直接在下拉菜单里选。</div>`;say(true)}
+    else if(st==='installed'&&desk.install.open){box.innerHTML=`<button type="button" class="big" id="dkOpen">打开 TapCut App</button><div class="st">在 App 里可以直接从下拉菜单选本地的 CapCut / 剪映工程。</div>`;say(true)}
+    else{box.innerHTML='';say(false)}
+    return;
+  }
+  let st='unavailable';try{st=await desk.permissions.state('full-access')}catch(_){}
+  say(true);
+  if(st==='prompt'){box.innerHTML=`<button type="button" class="big" id="dkConnect">连接本地 CapCut / 剪映</button><div class="st">会弹出一个授权窗口，点允许。TapCut 只读取工程，不会改动任何文件。</div>`;return}
+  if(st==='denied'){box.innerHTML=`<button type="button" class="big" id="dkManage">打开权限设置</button><div class="st">之前没允许读取本地文件，打开「完全访问」才能列出工程。</div>`;return}
+  if(st!=='granted'){box.innerHTML=`<div class="st">这台电脑上的 TapCut 现在读不了本地文件，先跟 Claude 说一声吧。</div>`;return}
+  if(!deskProj){box.innerHTML=`<div class="st">正在找本地工程…</div>`;try{await scanProjects()}catch(e){box.innerHTML=`<div class="st">读不了工程文件夹：${esc(e?.message||'')}</div>`;return}}
+  if(!deskProj.length){box.innerHTML=`<div class="st">没找到 CapCut / 剪映工程（${esc(CC_ROOTS.map(r=>r[1]).join('、'))}）。</div><button type="button" class="cp" id="dkRescan" style="justify-self:start">重新找</button>`;return}
+  const last=LS('ccp.'+cur,'');const nA=new Set(deskProj.map(p=>p.app)).size;
+  const mods=modCount(ed());
+  box.innerHTML=`<div class="st"><b>● 已连接</b> 本地 ${esc([...new Set(deskProj.map(p=>p.app))].join(' / '))} · ${deskProj.length} 个工程 <button type="button" class="cp" id="dkRescan" style="margin-left:6px">刷新</button></div>
+    <div class="row"><select id="dkSel" aria-label="选择工程">${deskProj.map((p,i)=>`<option value="${i}"${p.dir===last?' selected':''}>${esc(p.name)}${nA>1?' · '+esc(p.app):''} · ${p.dur?mmss(p.dur)+' · ':''}${ymd(p.mt)}</option>`).join('')}</select><button type="button" class="go" id="dkGo"${cur?'':' disabled'}>导入</button></div>
+    <div class="st">${cur?`导入到「${esc(vid()?.name||'')}」。只读取，素材路径原样保留。`:'先选一个视频。'}</div>${mods?`<div class="warn">现在的轨道里有 ${mods} 处拖动过的改动，导入会换成工程里的样子。</div>`:''}`;
+}
+async function deskImport(){
+  const p=deskProj?.[+$('dkSel').value];if(!p||deskBusy)return;deskBusy=true;const b=$('dkGo');b.disabled=true;b.textContent='导入中…';
+  try{let raw;try{raw=JSON.parse(await desk.fs.readFile(p.file,'utf8'))}catch(e){toast(e instanceof SyntaxError?ENC_MSG:'读不了这个工程：'+(e?.message||''));return}
+    const mark=async E=>{const paths=new Set();E.tracks.forEach(t=>t.clips.forEach(c=>{if(c.src){(c.src.inner||[]).forEach(z=>paths.add(z.path));if(c.src.path&&!c.src.inner)paths.add(c.src.path)}}));
+      const ok={};await Promise.all([...paths].map(async q=>{try{ok[q]=await desk.fs.exists(q)}catch(_){ok[q]=true}}));
+      let n=0;E.tracks.forEach(t=>t.clips.forEach(c=>{if(!c.src)return;(c.src.inner||[]).forEach(z=>{if(!ok[z.path])z.missing=true});const ps=c.src.inner?c.src.inner.map(z=>z.path):c.src.path?[c.src.path]:[];if(ps.some(q=>!ok[q])){c.src.missing=true;n++}}));
+      E.capcut.draftPath=p.file;E.capcut.app=p.app;return n};
+    if(await importObj(raw,p.name+'/'+p.file.split('/').pop(),mark)){SS('ccp.'+cur,p.dir);closePops()}}
+  finally{deskBusy=false;if($('dkGo')){$('dkGo').disabled=false;$('dkGo').textContent='导入'}}
+}
+$('impDesk').addEventListener('click',async e=>{
+  const id=e.target.closest('button')?.id;if(!id)return;
+  try{
+    if(id==='dkInstall'){const r=await desk.install.request();if(r==='installed')toast('正在安装 TapCut，装好后在你的 App 里打开它');renderDesk()}
+    else if(id==='dkOpen'){await desk.install.open()}
+    else if(id==='dkConnect'||id==='dkRescan'){deskProj=null;$('impDesk').innerHTML='<div class="st">正在找本地工程…</div>';await scanProjects();renderDesk()}
+    else if(id==='dkManage'){await desk.permissions.manage();renderDesk()}
+    else if(id==='dkGo')deskImport();
+  }catch(err){toast((err?.message||'').startsWith('EPERM')?'没拿到读取本地文件的权限':'没成功：'+(err?.message||''));renderDesk()}
+});
 async function importEdits(f){
   if(!f)return;if(!cur)return toast('先添加一个视频');
-  let raw;try{raw=JSON.parse(await f.text())}catch(e){return toast(/^draft_/.test(f.name)?'这个工程文件读不出来：新版剪映会把工程加密。可以用 CapCut 打开，或者在剪映里导出字幕（SRT）交给 Claude 转成字幕轨':'导入失败：不是 JSON 文件')}
-  try{const fromCC=isCapCut(raw);const E=fromCC?capcutToTracks(raw,f.name):raw;
+  let raw;try{raw=JSON.parse(await f.text())}catch(e){return toast(/^draft_/.test(f.name)?ENC_MSG:'导入失败：不是 JSON 文件')}
+  return importObj(raw,f.name);
+}
+const ENC_MSG='这个工程文件读不出来：新版剪映会把工程加密。可以用 CapCut 打开，或者在剪映里导出字幕（SRT）交给 Claude 转成字幕轨';
+async function importObj(raw,name,mark){
+  if(!cur)return toast('先选一个视频');
+  try{const fromCC=isCapCut(raw);const E=fromCC?capcutToTracks(raw,name):raw;
+    const miss=fromCC&&mark?await mark(E):0;
     if(!Array.isArray(E.tracks))throw new Error('缺少 tracks 数组');
     if(fromCC&&!E.tracks.length)throw new Error('这个工程里没有片段');
     E.tracks.forEach((t,i)=>{if(!t.id)t.id='t'+i;if(!t.name)t.name='轨道 '+(i+1);if(!Array.isArray(t.clips))t.clips=[];t.clips.forEach((c,j)=>{if(!c.id)c.id=t.id+'_'+j;if(typeof c.t0!=='number'||typeof c.t1!=='number')throw new Error(`「${t.name}」第 ${j+1} 个片段缺少 t0/t1`)})});
     if(!E.duration)E.duration=Math.max(dur()||0,...E.tracks.flatMap(t=>t.clips.map(c=>c.t1)));
     await db.doc('edits/'+cur).set({data:JSON.stringify(E)});
     const n=E.tracks.reduce((a,t)=>a+t.clips.length,0),dd=dur()?Math.abs(dur()-E.duration):0;
-    toast((fromCC?'从 CapCut / 剪映工程':'')+`导入了 ${E.tracks.length} 条轨道、${n} 个片段`+(fromCC&&dd>0.5?`。注意：工程时长 ${E.duration.toFixed(1)}s，视频是 ${dur().toFixed(1)}s，对一下是不是同一版`:''))}
+    toast((fromCC?'从 CapCut / 剪映工程':'')+`导入了 ${E.tracks.length} 条轨道、${n} 个片段`+(miss?`。${miss} 个片段的素材现在不在硬盘上（路径都保留着）`:'')+(fromCC&&dd>0.5?`。注意：工程时长 ${E.duration.toFixed(1)}s，视频是 ${dur().toFixed(1)}s，对一下是不是同一版`:''));return true}
   catch(e){toast('导入失败：'+(e?.message||'文件格式不对'))}
+  return false;
 }
 
 
@@ -1147,7 +1245,7 @@ async function demoFromURL(){const P=new URLSearchParams(location.search);if(!LO
   setTimeout(()=>{if(t>=0)seek(t);setTimeout(()=>{if(c.length===2)selectClip(c[0],c[1],false)},300)},600)}
 
 $('addV').onclick=$('addV2').onclick=()=>{$('vFile').value='';$('vFile').click()};
-$('addE').onclick=()=>togglePop('impPop',()=>{const n=vid()?.name;$('impSay').textContent=`把 ~/Movies/CapCut/User Data/Projects/com.lveditor.draft/XXXX 的 JSON 导入到 TapCut${n?`，对应视频「${n}」`:''}`;$('impLocal').hidden=!LOCAL});
+$('addE').onclick=()=>togglePop('impPop',()=>{renderDesk();const n=vid()?.name;$('impSay').textContent=`把 ~/Movies/CapCut/User Data/Projects/com.lveditor.draft/XXXX 的 JSON 导入到 TapCut${n?`，对应视频「${n}」`:''}`;$('impLocal').hidden=!LOCAL});
 $('impPop').addEventListener('click',async e=>{const b=e.target.closest('[data-cp]');if(!b)return;const el=$(b.dataset.cp),t=el.textContent;let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(_){const ta=document.createElement('textarea');ta.value=t;ta.style.cssText='position:fixed;opacity:0';document.body.append(ta);ta.select();try{ok=document.execCommand('copy')}catch(_){}ta.remove()}if(ok){b.textContent='已复制';setTimeout(()=>b.textContent='复制',1500)}else{const r=document.createRange();r.selectNodeContents(el);const sl=getSelection();sl.removeAllRanges();sl.addRange(r);toast('已选中，按 ⌘C 复制')}});
 $('vFile').onchange=()=>addLocalVideo($('vFile').files[0]);
 $('eFile').onchange=()=>importEdits($('eFile').files[0]);
@@ -1448,6 +1546,7 @@ txt.value=LS('d','');renderAll();
     $('empty').querySelector('b').textContent='选一个本地视频开始审片';$('empty').querySelector('p').textContent='视频、轨道和留言只保存在这个浏览器里，不会上传到任何地方。也可以直接把视频文件拖进来。'}
   else{try{db=await claude.use('db')}catch(e){db=null}
   try{assets=await claude.use('assets')}catch(e){assets=null}}
+  initDesk();
   if(!LOCAL)claude.use('user').then(async u=>{if(!u)return;userCap=u;const me=await u.me();myId=me.id;if(me.avatarUrl){myAv=me.avatarUrl;document.querySelectorAll('img[data-me]').forEach(n=>n.src=myAv);renderList();renderAvatars()}resolveProfiles()}).catch(()=>{});
   if(!db){clearTimeout(timer);loaded=true;renderList();return}
   const want=LS('v',null);let first=true;

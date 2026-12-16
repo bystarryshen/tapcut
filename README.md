@@ -58,6 +58,8 @@
 - CapCut 工程：`~/Movies/CapCut/User Data/Projects/com.lveditor.draft/<工程名>/`
 - 剪映工程：`~/Movies/JianyingPro/User Data/Projects/com.lveditor.draft/<工程名>/`
 
+**装成电脑 App（只有 Claude 版）**：在 Claude 桌面 App 里打开 Claude 版审片台，点 **导入轨道 → 安装 TapCut 到电脑**。装好后第一次打开，点「连接本地 CapCut / 剪映」并允许一次，之后本地的所有工程都在下拉菜单里，选一个点「导入」就行。只读取，不会改动工程。
+
 主轨、画中画、文字、字幕、音乐 / 音效、特效会各自变成轨道，自动字幕变成文字稿。在 Claude 版审片台里，Claude 直接写进去；网页版的数据存在你的浏览器里，Claude 转好会给你一个 JSON 文件，拖进页面就导入了。
 
 - **只读取**，不会改动工程文件。
