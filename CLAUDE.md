@@ -21,6 +21,7 @@ Use this when they want you to act on the comments. It needs the artifact tools 
 3. **Ask the person** before turning on capabilities, because the page stores data for them. Then declare:
    `{ db: {}, assets: {}, user: { scopes: ["profile"] }, ui: { claims: "all" }, desktop: {} }`
    (`desktop` lets them install it as a desktop app from the Claude desktop app; the installed app lists their local CapCut / 剪映 projects in 导入轨道 and imports one read-only. The page already carries the `claude-artifacts-manifest` tag asking for `full-access`, which the person approves on first use.)
+   The page has no install button. When the person asks to install TapCut (安装 TapCut), you cannot install it yourself: tell them to open the artifact beside the chat in the Claude desktop app's main window (not a popped-out window, not the browser) and pick ⋯ → Install as app. If that item is missing, their Claude app is too old or their organization has desktop apps turned off; say so, and keep importing for them from the conversation meanwhile.
    (publish first, declare second).
 4. In Claude mode the page has **no upload button**. You add each video:
    - Make a review copy under **32 MiB** (the per-asset limit), e.g. `ffmpeg -i in.mp4 -vf scale=-2:1024 -c:v libx264 -crf 28 -preset slow -c:a aac -b:a 96k -movflags +faststart review.mp4`.

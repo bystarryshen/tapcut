@@ -1157,13 +1157,7 @@ async function renderDesk(){
   const box=$('impDesk');if(!box)return;
   const say=on=>{$('impSay2').textContent=on?'或者跟 Claude 说一声：':'跟 Claude 说一声就行：'};
   if(!desk){box.innerHTML='';say(false);return}
-  if(!desk.fs){
-    let st='unavailable';try{st=await desk.install.state()}catch(_){}
-    if(st==='available'){box.innerHTML=`<button type="button" class="big" id="dkInstall">安装 TapCut 到电脑</button><div class="st">装成电脑上的 App 后，会自动连上本地的 CapCut / 剪映，工程直接在下拉菜单里选。</div>`;say(true)}
-    else if(st==='installed'&&desk.install.open){box.innerHTML=`<button type="button" class="big" id="dkOpen">打开 TapCut App</button><div class="st">在 App 里可以直接从下拉菜单选本地的 CapCut / 剪映工程。</div>`;say(true)}
-    else{box.innerHTML='';say(false)}
-    return;
-  }
+  if(!desk.fs){box.innerHTML='';say(false);return}
   let st='unavailable';try{st=await desk.permissions.state('full-access')}catch(_){}
   say(true);
   if(st==='prompt'){box.innerHTML=`<button type="button" class="big" id="dkConnect">连接本地 CapCut / 剪映</button><div class="st">会弹出一个授权窗口，点允许。TapCut 只读取工程，不会改动任何文件。</div>`;return}
@@ -1198,9 +1192,7 @@ async function deskImport(){
 $('impDesk').addEventListener('click',async e=>{
   const id=e.target.closest('button')?.id;if(!id)return;
   try{
-    if(id==='dkInstall'){const r=await desk.install.request();if(r==='installed')toast('正在安装 TapCut，装好后在你的 App 里打开它');renderDesk()}
-    else if(id==='dkOpen'){await desk.install.open()}
-    else if(id==='dkConnect'||id==='dkRescan'){deskProj=null;$('impDesk').innerHTML='<div class="st">正在找本地工程…</div>';await scanProjects();renderDesk()}
+    if(id==='dkConnect'||id==='dkRescan'){deskProj=null;$('impDesk').innerHTML='<div class="st">正在找本地工程…</div>';await scanProjects();renderDesk()}
     else if(id==='dkManage'){await desk.permissions.manage();renderDesk()}
     else if(id==='dkGo')deskImport();
   }catch(err){toast((err?.message||'').startsWith('EPERM')?'没拿到读取本地文件的权限':'没成功：'+(err?.message||''));renderDesk()}
