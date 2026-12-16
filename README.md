@@ -46,6 +46,21 @@
 - 只是自己看片留言：直接给你上面的网页链接，必要时帮你从剪辑工程生成轨道文件；
 - 想让 Claude 按留言改片：把页面发布成你自己的 Claude artifact（会先问你能不能开数据存储），帮你压审片版、上传视频、接好轨道。之后你留言，跟它说「去看审片台的留言」，它会逐条处理，改好的标成已完成，有问题标「需要你决定」。
 
+
+## 从 CapCut / 剪映导入
+
+点 **导入轨道 → CapCut / 剪映工程**，选工程文件夹里的 `draft_info.json`（剪映有时叫 `draft_content.json`）：
+
+- CapCut：`~/Movies/CapCut/User Data/Projects/com.lveditor.draft/<工程名>/`
+- 剪映：`~/Movies/JianyingPro/User Data/Projects/com.lveditor.draft/<工程名>/`
+
+选文件时按 `⌘⇧G` 粘贴路径。主轨、画中画、文字、字幕、音乐 / 音效、特效会各自变成轨道，自动字幕变成文字稿。
+
+- **只读取**，不会改动工程文件。
+- **素材链接不断**：每个片段记着原来连着的素材路径（`clip.src.path`，本地、移动硬盘、Google Drive 都原样保留，复合片段会列出里面的所有素材），鼠标停在片段上能看到。
+- 视频要另外添加：在 CapCut 里导出成片，再用「添加视频」加进来。
+- 新版剪映会把工程文件加密，读不了；可以用 CapCut 打开，或者导出字幕（SRT）交给 Claude。
+- 命令行版本（给 Claude 用，会额外检查哪些素材现在不在硬盘上）：`node tools/capcut2tracks.mjs "<工程文件夹>" > tracks.json`
 ## 轨道 JSON 格式
 
 参考 [`example-tracks.json`](example-tracks.json)：
@@ -79,7 +94,7 @@
 
 ## English
 
-**TapCut** is a single-file, Frame.io-style video review tool by **[Starry Shen](https://github.com/bystarryshen)**. Open https://bystarryshen.github.io/tapcut/, add a local video, optionally import an edit-track JSON (see `example-tracks.json`), and leave comments on a frame, a range, or a specific clip on the timeline. Everything stays in your browser (IndexedDB); nothing is uploaded. It can also run as a Claude artifact with the `db`, `assets`, `user` and `ui` capabilities, so Claude can read and resolve the comments. The UI is in Chinese.
+**TapCut** is a single-file, Frame.io-style video review tool by **[Starry Shen](https://github.com/bystarryshen)**. Open https://bystarryshen.github.io/tapcut/, add a local video, optionally import its tracks straight from a CapCut / 剪映 project (`draft_info.json`, read-only, every clip keeps its media path) or from an edit-track JSON (see `example-tracks.json`), and leave comments on a frame, a range, or a specific clip on the timeline. Everything stays in your browser (IndexedDB); nothing is uploaded. It can also run as a Claude artifact with the `db`, `assets`, `user` and `ui` capabilities, so Claude can read and resolve the comments. The UI is in Chinese.
 
 ## License
 

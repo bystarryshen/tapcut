@@ -47,6 +47,22 @@ People can turn on 编辑轨道 and drag clips inside their own track (move, or 
 
 Sharing: with the default rules, only people with comment (interact) access or above can comment; view-only people can only watch.
 
+## CapCut / 剪映 projects
+
+If the person edits in CapCut or 剪映, build the tracks from their draft instead of writing them by hand:
+
+```
+node tools/capcut2tracks.mjs "~/Movies/CapCut/User Data/Projects/com.lveditor.draft/<project>" > tracks.json
+```
+
+(剪映: `~/Movies/JianyingPro/User Data/Projects/com.lveditor.draft/<project>`.) In the hosted page they can do the same themselves with 导入轨道 → CapCut / 剪映工程. Newer 剪映 versions encrypt the draft; then ask for an SRT export instead.
+
+Rules, because the draft is the person's live project:
+
+- **Read only.** Never write to, move or "clean up" anything in the draft folder or its media.
+- **Keep every asset link.** Each clip carries `src: { path, name, type, matId, segId, in, out }` (compound clips also list `src.inner`). Keep `src` unchanged whenever you rewrite `edits/<videoId>`; never drop, shorten or "fix" a path, whether it is local, on an external drive or in Google Drive (`~/Library/CloudStorage/...`). The script marks `src.missing: true` when a file is not on disk right now; tell the person which ones, do not relink them yourself.
+- To apply clip moves (`orig`, see above) back into CapCut, only if asked: have them quit CapCut, copy the whole project folder as a backup, then change only `target_timerange` of the segment whose `id` is `src.segId` (microseconds). Touch nothing else.
+
 ## Tracks JSON
 
 See `example-tracks.json`.

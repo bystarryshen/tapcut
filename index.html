@@ -22,7 +22,17 @@ svg{display:block;flex:none}
 .tc{font-family:"Geist Mono",Geist,"PingFang SC",ui-monospace,monospace;font-variant-numeric:tabular-nums;letter-spacing:0}
 claude-header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 16px;border-bottom:1px solid var(--line);--claude-color:var(--ink);--claude-background:var(--panel)}
 h1{font-size:17px;margin:0 6px 0 0;font-weight:700;letter-spacing:.02em}
-#pick{display:flex;gap:8px;align-items:center;flex:1;flex-wrap:wrap}
+#pick{display:flex;gap:8px;align-items:center;flex:1;flex-wrap:wrap;position:relative}
+#impPop{top:44px;left:0;width:400px;max-width:calc(100vw - 24px);font-size:12.5px;color:#c9cdd6;line-height:1.55}
+#impPop h4{margin:0 0 6px;font-size:13px;color:var(--ink)}
+#impPop .ix{display:grid;gap:8px}
+#impPop .opt{display:block;width:100%;text-align:left;border:1px solid #3a3f4c;border-radius:10px;padding:9px 11px;color:#c9cdd6}
+#impPop .opt:hover{border-color:var(--acc2);color:#fff}
+#impPop .opt b{display:block;color:var(--ink);font-weight:600;margin-bottom:2px}
+#impPop .path{display:flex;gap:6px;align-items:center;margin-top:6px}
+#impPop code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#0e0f13;border:1px solid var(--line);border-radius:6px;padding:3px 6px;font:11.5px/1.4 "Geist Mono",ui-monospace,monospace;color:#d7dae2}
+#impPop .cp{border:1px solid #3a3f4c;border-radius:6px;padding:2px 8px;color:#c9cdd6;font-size:11.5px;flex:none}
+#impPop .note{color:var(--dim);font-size:11.5px;margin-top:6px}
 select{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:0 10px;height:36px;max-width:100%}
 .btn{height:36px;padding:0 14px;border-radius:8px;background:var(--card);border:1px solid var(--line);font-weight:600;white-space:nowrap}
 .btn:hover{border-color:#454b59}
@@ -352,8 +362,18 @@ kbd{font:11px/1 "Geist Mono",ui-monospace,monospace;border:1px solid #3a3f4c;bor
   <h1>审片台</h1><a id="credit" href="https://github.com/bystarryshen/tapcut" target="_blank" rel="noopener" title="TapCut on GitHub">by Starry Shen</a>
   <div id="pick">
     <select id="vsel" aria-label="选择视频"><option value="">正在连接…</option></select>
-    <button class="btn pri" id="addV" hidden>添加视频</button><button class="btn" id="addE" hidden title="导入这个视频的轨道和文字稿（JSON）">导入轨道</button>
+    <button class="btn pri" id="addV" hidden>添加视频</button><button class="btn" id="addE" hidden aria-haspopup="true" title="导入这个视频的轨道：CapCut / 剪映工程，或轨道 JSON">导入轨道</button>
     <input type="file" id="vFile" accept="video/*" hidden><input type="file" id="eFile" accept=".json,application/json" hidden>
+    <div class="pop menu" id="impPop" hidden>
+      <h4>导入这个视频的轨道</h4>
+      <div class="ix">
+        <button type="button" class="opt" id="impCC"><b>CapCut / 剪映工程</b>选工程文件夹里的 <code style="display:inline;padding:0 4px">draft_info.json</code>（剪映也可能叫 <code style="display:inline;padding:0 4px">draft_content.json</code>）。主轨、画中画、文字、字幕、音乐、音效、特效都会变成轨道，字幕变成文字稿。</button>
+        <div><div class="path"><code id="ccPath">~/Movies/CapCut/User Data/Projects/com.lveditor.draft</code><button type="button" class="cp" data-cp="ccPath">复制</button></div>
+          <div class="path"><code id="jyPath">~/Movies/JianyingPro/User Data/Projects/com.lveditor.draft</code><button type="button" class="cp" data-cp="jyPath">复制</button></div>
+          <div class="note">工程在这里：选文件时按 <kbd>⌘⇧G</kbd>，粘贴上面的路径，进对应的项目文件夹。只读取，不会改动工程；每个片段原来连着的素材路径（本地、移动硬盘、Google Drive）都原样保留。</div></div>
+        <button type="button" class="opt" id="impJS"><b>轨道 JSON</b>Claude 或别人按 README 格式写好的轨道文件。</button>
+      </div>
+    </div>
     <button class="btn" id="helpBtn" aria-haspopup="dialog"><i data-i="help"></i>使用说明</button>
   </div>
 </claude-header>
@@ -621,7 +641,7 @@ kbd{font:11px/1 "Geist Mono",ui-monospace,monospace;border:1px solid #3a3f4c;bor
       <div class="g-txt">
         <p><b>在 Claude 里用</b>（页面发布成 Claude artifact）：页面上没有上传按钮，在 <b>Claude 对话里说一声</b>就行，比如「把新视频 v2 加到审片台」。Claude 会在后台：</p>
         <ul><li>压一个审片用的小版本上传（原片太大传不上来）；</li><li>从剪辑工程里拆出时间线轨道和文字稿；</li><li>接到这个页面，左上角的下拉框里就能切换。</li></ul>
-        <p><b>直接用浏览器打开</b>（比如 GitHub Pages 上的版本）：右上角会出现 <b>添加视频</b> 和 <b>导入轨道</b>。视频、轨道和留言都只存在你这台电脑的这个浏览器里，不会上传。轨道用一个 JSON 文件导入，格式见 GitHub 仓库里的 <code>example-tracks.json</code>；没有轨道也能照常按时间点留言。想把留言发给别人，用留言列表右上角 ⋯ 里的「复制全部留言」。</p>
+        <p><b>直接用浏览器打开</b>（比如 GitHub Pages 上的版本）：右上角会出现 <b>添加视频</b> 和 <b>导入轨道</b>。视频、轨道和留言都只存在你这台电脑的这个浏览器里，不会上传。<b>导入轨道</b> 可以直接选 <b>CapCut / 剪映工程</b> 里的 <code>draft_info.json</code>：主轨、画中画、文字、字幕、音乐、音效、特效都会变成轨道，自动字幕会变成文字稿；只读取工程，每个片段连着的素材路径（本地、移动硬盘、Google Drive）原样保留，鼠标停在片段上能看到。也可以导入 JSON 轨道文件，格式见 GitHub 仓库里的 <code>example-tracks.json</code>；没有轨道也能照常按时间点留言。想把留言发给别人，用留言列表右上角 ⋯ 里的「复制全部留言」。</p>
         <p>同一条片子出了新版本，留言会按视频分开保存。</p>
       </div>
     </section>
@@ -768,11 +788,11 @@ function renderAvatars(){
 }
 $('avs').addEventListener('click',e=>{const b=e.target.closest('.av');if(b)jumpTo(b.dataset.id)});
 /* rate */
-const pops=['ratePop','tcPop','fMenu','sMenu','mMenu','trkMenu','trkAll'];
+const pops=['ratePop','tcPop','fMenu','sMenu','mMenu','trkMenu','trkAll','impPop'];
 const syncPops=()=>{$('rateBtn').setAttribute('aria-expanded',!$('ratePop').hidden);['fBtn','sBtn','mBtn'].forEach(b=>$(b).classList.toggle('on',!$(b[0]+'Menu').hidden||(b==='fBtn'&&filters.size>0)))};
 const closePops=()=>{pops.forEach(p=>$(p).hidden=true);syncPops()};
 const togglePop=(id,render)=>{const p=$(id);const show=p.hidden;closePops();if(show){render&&render();p.hidden=false}syncPops()};
-document.addEventListener('pointerdown',e=>{if(!e.target.closest('.pop,#rateBtn,#tcFmtBtn,#fBtn,#sBtn,#mBtn,#trkBtn,.gut .trk'))closePops()});
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('.pop,#addE,#rateBtn,#tcFmtBtn,#fBtn,#sBtn,#mBtn,#trkBtn,.gut .trk'))closePops()});
 $('rateBtn').onclick=()=>togglePop('ratePop');
 const setRate=r=>{v.playbackRate=r;$('rate').value=r;$('rateBtn').textContent=(r===1?'1.0':r)+'x'};
 $('rate').oninput=()=>setRate(+$('rate').value);
@@ -793,7 +813,7 @@ function buildTimeline_(){
     const trHas=new Set(mine().filter(c=>c.target&&c.target.id==='*'&&norm(c).status!=='done').map(c=>c.target.track));
     gut.innerHTML='<div class="rp"></div>'+TR.map(t=>`<button type="button" class="trk${trHas.has(t.id)?' has':''}" data-tr="${esc(t.id)}" title="${esc(t.name)}：点一下给这条轨道提意见或隐藏"><i style="background:${KIND_COLOR[t.kind]||'#888'}"></i>${esc(t.name)}</button>`).join('');
     const has=new Set(mine().filter(c=>c.target&&norm(c).status!=='done').map(c=>c.target.track+'/'+c.target.id));
-    lanes.innerHTML=TR.map(t=>`<div class="lane" data-tr="${esc(t.id)}">${t.clips.length?t.clips.map(c=>`<div class="clip k-${t.kind}${has.has(t.id+'/'+c.id)?' has':''}${c.orig?' mod':''}${sel&&sel.track===t.id&&sel.id===c.id?' sel':''}" data-tr="${esc(t.id)}" data-id="${esc(c.id)}" style="left:${c.t0/E.duration*100}%;width:calc(${(c.t1-c.t0)/E.duration*100}% - 1px)" title="${esc(t.name+' · '+(c.full||c.label)+'\n'+fmt(c.t0)+' – '+fmt(c.t1))}">${esc(c.label)}</div>`).join(''):`<span class="empty">这条片子没有${esc(t.name)}</span>`}</div>`).join('');
+    lanes.innerHTML=TR.map(t=>`<div class="lane" data-tr="${esc(t.id)}">${t.clips.length?t.clips.map(c=>`<div class="clip k-${t.kind}${has.has(t.id+'/'+c.id)?' has':''}${c.orig?' mod':''}${sel&&sel.track===t.id&&sel.id===c.id?' sel':''}" data-tr="${esc(t.id)}" data-id="${esc(c.id)}" style="left:${c.t0/E.duration*100}%;width:calc(${(c.t1-c.t0)/E.duration*100}% - 1px)" title="${esc(t.name+' · '+(c.full||c.label)+'\n'+fmt(c.t0)+' – '+fmt(c.t1)+(c.src&&c.src.path?'\n素材：'+c.src.path:''))}">${esc(c.label)}</div>`).join(''):`<span class="empty">这条片子没有${esc(t.name)}</span>`}</div>`).join('');
     $('tlInfo').textContent=' · '+E.tracks.length+' 条轨道';$('tlInfo').title='Claude 按这个视频的项目文件自动匹配的轨道'+(E.source?'：'+E.source:'');
     $('trkInfo').innerHTML=hid.size?` · 隐藏了 ${hid.size} 条 <button type="button" id="trkShowAll">全部显示</button>`:'';
   }
@@ -1011,14 +1031,59 @@ async function addLocalVideo(f){
     const id='v'+Date.now().toString(36);await db.doc('videos/'+id).set({name:f.name,size:f.size,assetId:r.id,duration:0,createdAt:new Date().toISOString()});cur=id;selectVideo(id);toast('添加好了。可以「导入轨道」，没有也能直接留言')}
   catch(e){toast('存不下：'+(e?.name==='QuotaExceededError'?'浏览器空间不够':e?.message||'再试一次'))}
 }
+/* capcut import: CapCut / 剪映 draft_info.json (draft_content.json) -> TapCut tracks. Read-only; keeps every clip's media path. */
+function isCapCut(d){return !!(d&&Array.isArray(d.tracks)&&d.materials&&typeof d.materials==='object'&&d.tracks.some(t=>Array.isArray(t.segments)))}
+function capcutToTracks(d,fileName){
+  const US=1e6,M={};
+  for(const [cat,arr] of Object.entries(d.materials||{}))if(Array.isArray(arr))for(const x of arr)if(x&&x.id)M[x.id]={cat,x};
+  const base=p=>(p||'').split(/[\\/]/).pop();
+  const txt=x=>{let c=x.content;if(typeof c==='string'){try{const j=JSON.parse(c);if(j&&typeof j.text==='string')return j.text}catch(_){}return c.replace(/<[^>]*>/g,'').replace(/^\[|\]$/g,'')}return x.text||x.name||''};
+  const AUD={extract_music:'音乐',music:'音乐',sound:'音效',sound_effect:'音效',record:'录音',text_to_audio:'配音',video_original_sound:'原声'};
+  const OTHER={sticker:['贴纸','gfx'],effect:['特效','pkg'],video_effect:['特效','pkg'],face_effect:['特效','pkg'],filter:['滤镜','pkg'],adjust:['调节','pkg'],transition:['转场','pkg']};
+  const used={},nm=n=>{used[n]=(used[n]||0)+1;return used[n]>1?n+' '+used[n]:n};
+  const out=[];let mainDone=false;
+  d.tracks.forEach((t,ti)=>{
+    const segs=(t.segments||[]).filter(s=>s&&s.target_timerange);if(!segs.length)return;
+    const mats=segs.map(s=>M[s.material_id]||{cat:'',x:{}});
+    let name,kind;
+    if(t.type==='video'){if(!mainDone&&!(t.flag&2)){name='主轨';kind='video';mainDone=true}else{name='画中画';kind='gfx'}}
+    else if(t.type==='text'){const sub=mats.filter(m=>m.x.type==='subtitle'||m.x.type==='lyrics').length>segs.length/2;name=sub?'字幕':'文字';kind=sub?'sub':'text'}
+    else if(t.type==='audio'){const c={};mats.forEach(m=>{const k=AUD[m.x.type]||'音频';c[k]=(c[k]||0)+1});name=Object.entries(c).sort((a,b)=>b[1]-a[1])[0][0];kind='audio'}
+    else{const o=OTHER[t.type]||[t.type||'其他','pkg'];name=o[0];kind=o[1]}
+    const id=(t.type||'t')+ti;
+    const clips=segs.map((s,i)=>{const m=mats[i].x,tr=s.target_timerange,sr=s.source_timerange;
+      const t0=+(tr.start/US).toFixed(4),t1=+((tr.start+tr.duration)/US).toFixed(4);
+      let label,full;
+      if(t.type==='text'){full=txt(m).trim();label=(full.split('\n').find(l=>l.trim())||'（空文字）').trim().slice(0,40)}
+      else label=m.material_name||m.name||m.effect_name||base(m.path)||(t.type==='video'?'复合片段':name);
+      const c={id:s.id||id+'_'+i,t0,t1,label};if(full&&full!==label)c.full=full;
+      if(m.path||m.material_name||m.name)c.src={path:m.path||'',name:m.material_name||m.name||base(m.path),type:m.type||mats[i].cat,matId:s.material_id,segId:s.id,in:sr?+(sr.start/US).toFixed(4):null,out:sr?+((sr.start+sr.duration)/US).toFixed(4):null};
+      const cmp=(s.extra_material_refs||[]).map(r=>M[r]).find(z=>z&&z.cat==='drafts'&&z.x.draft);
+      if(cmp){const inner=[];const im=cmp.x.draft.materials||{};['videos','audios'].forEach(k=>(im[k]||[]).forEach(v=>{if(v.path&&!inner.some(z=>z.path===v.path))inner.push({path:v.path,name:v.material_name||v.name||base(v.path),type:v.type})}));
+        c.src={...(c.src||{}),name:c.src?.name||label,type:'compound',matId:s.material_id,segId:s.id,inner};if(!c.src.path&&inner.length)c.src.path=inner.map(z=>z.path).join(' ｜ ')}
+      return c}).sort((a,b)=>a.t0-b.t0);
+    out.push({id,name:nm(name),kind,clips,capcut:{index:ti,type:t.type,trackId:t.id}});
+  });
+  const order={video:0,gfx:1,text:2,sub:3,pkg:4,audio:5};
+  out.sort((a,b)=>(order[a.kind]??9)-(order[b.kind]??9)||a.capcut.index-b.capcut.index);
+  const sub=out.find(t=>t.kind==='sub');
+  const E={duration:+((d.duration||0)/US).toFixed(3)||Math.max(0,...out.flatMap(t=>t.clips.map(c=>c.t1))),fps:d.fps||30,
+    source:'CapCut / 剪映工程'+(d.name?' · '+d.name:'')+(fileName?' · '+fileName:''),
+    capcut:{draftId:d.id||null,name:d.name||null,importedAt:new Date().toISOString(),canvas:d.canvas_config||null},tracks:out};
+  if(sub)E.transcriptFrom=sub.id;
+  return E;
+}
 async function importEdits(f){
   if(!f)return;if(!cur)return toast('先添加一个视频');
-  try{const E=JSON.parse(await f.text());
+  let raw;try{raw=JSON.parse(await f.text())}catch(e){return toast(/^draft_/.test(f.name)?'这个工程文件读不出来：新版剪映会把工程加密。可以用 CapCut 打开，或者在剪映里导出字幕（SRT）交给 Claude 转成字幕轨':'导入失败：不是 JSON 文件')}
+  try{const fromCC=isCapCut(raw);const E=fromCC?capcutToTracks(raw,f.name):raw;
     if(!Array.isArray(E.tracks))throw new Error('缺少 tracks 数组');
+    if(fromCC&&!E.tracks.length)throw new Error('这个工程里没有片段');
     E.tracks.forEach((t,i)=>{if(!t.id)t.id='t'+i;if(!t.name)t.name='轨道 '+(i+1);if(!Array.isArray(t.clips))t.clips=[];t.clips.forEach((c,j)=>{if(!c.id)c.id=t.id+'_'+j;if(typeof c.t0!=='number'||typeof c.t1!=='number')throw new Error(`「${t.name}」第 ${j+1} 个片段缺少 t0/t1`)})});
     if(!E.duration)E.duration=Math.max(dur()||0,...E.tracks.flatMap(t=>t.clips.map(c=>c.t1)));
     await db.doc('edits/'+cur).set({data:JSON.stringify(E)});
-    toast(`导入了 ${E.tracks.length} 条轨道、${E.tracks.reduce((a,t)=>a+t.clips.length,0)} 个片段`)}
+    const n=E.tracks.reduce((a,t)=>a+t.clips.length,0),dd=dur()?Math.abs(dur()-E.duration):0;
+    toast((fromCC?'从 CapCut / 剪映工程':'')+`导入了 ${E.tracks.length} 条轨道、${n} 个片段`+(fromCC&&dd>0.5?`。注意：工程时长 ${E.duration.toFixed(1)}s，视频是 ${dur().toFixed(1)}s，对一下是不是同一版`:''))}
   catch(e){toast('导入失败：'+(e?.message||'文件格式不对'))}
 }
 
@@ -1045,7 +1110,10 @@ async function demoFromURL(){const P=new URLSearchParams(location.search);if(!LO
   setTimeout(()=>{if(t>=0)seek(t);setTimeout(()=>{if(c.length===2)selectClip(c[0],c[1],false)},300)},600)}
 
 $('addV').onclick=$('addV2').onclick=()=>{$('vFile').value='';$('vFile').click()};
-$('addE').onclick=()=>{$('eFile').value='';$('eFile').click()};
+$('addE').onclick=()=>togglePop('impPop');
+const pickE=()=>{closePops();$('eFile').value='';$('eFile').click()};
+$('impCC').onclick=pickE;$('impJS').onclick=pickE;
+$('impPop').addEventListener('click',async e=>{const b=e.target.closest('[data-cp]');if(!b)return;const t=$(b.dataset.cp).textContent;try{await navigator.clipboard.writeText(t);b.textContent='已复制';setTimeout(()=>b.textContent='复制',1500)}catch(_){toast('复制不了，手动选中复制吧')}});
 $('vFile').onchange=()=>addLocalVideo($('vFile').files[0]);
 $('eFile').onchange=()=>importEdits($('eFile').files[0]);
 
