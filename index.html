@@ -1404,20 +1404,35 @@ function showCopyBox(s){
   d.hidden=false;const ta=d.querySelector('textarea');ta.value=s;ta.focus();ta.select();
 }
 const unseen=()=>mine().map(norm).filter(c=>c.status!=='done'&&c.by!=='claude'&&c.replies.at(-1)?.by!=='claude');
-const pingKey=()=>'ping:'+(cur||''),pingSig=cs=>cs.map(c=>c.id+'@'+(c.updatedAt||'')).sort().join('|');
+const sig=c=>c.id+'@'+(c.updatedAt||''),pingKey=()=>'ping2:'+(cur||'');
+/* which open comments were already sent to the editor: only the new ones are copied next time */
+function pingState(){
+  const cs=db&&cur?unseen().sort(byT):[],sent=new Set(LS(pingKey(),[]));
+  return {fresh:cs.filter(c=>!sent.has(sig(c))),waiting:cs.filter(c=>sent.has(sig(c)))};
+}
+function ranges(cs){
+  const r=cs.map(c=>{const a=c.target?.t0??c.t,b=c.target?.t1??c.end??c.t;return a==null?null:[Math.min(a,b??a),Math.max(a,b??a)]}).filter(Boolean).sort((x,y)=>x[0]-y[0]);
+  const m=[];for(const x of r){const l=m.at(-1);if(l&&x[0]<=l[1]+0.5)l[1]=Math.max(l[1],x[1]);else m.push([...x])}
+  return m.map(([a,b])=>b-a<0.05?fmt(a):fmt(a)+' – '+fmt(b));
+}
 function renderPing(){
-  const el=$('ping');if(!el)return;const cs=db&&cur?unseen():[];
-  if(!cs.length){el.hidden=true;return}
-  const sent=LS(pingKey(),'')===pingSig(cs);el.hidden=false;el.classList.toggle('sent',sent);
-  $('pingTx').innerHTML=sent?`<b>已复制 ${cs.length} 条</b><small>去剪辑的 Claude 对话里粘贴、发送，它才会开始改</small>`
-    :`<b>${cs.length} 条留言剪辑还没看到</b><small>留言不会自动通知剪辑，点右边复制后发给它</small>`;
-  $('pingBtn').textContent=sent?'再复制一次':'发给剪辑';
+  const el=$('ping');if(!el)return;const {fresh,waiting}=pingState();
+  if(!fresh.length&&!waiting.length){el.hidden=true;return}
+  el.hidden=false;el.classList.toggle('sent',!fresh.length);
+  $('pingTx').innerHTML=fresh.length
+    ?`<b>${fresh.length} 条新留言还没发给剪辑</b><small>${waiting.length?`之前发过的 ${waiting.length} 条它还没回复 · `:''}留言不会自动通知剪辑</small>`
+    :`<b>已发 ${waiting.length} 条，等剪辑回复</b><small>在剪辑的 Claude 对话里粘贴、发送，它才会开始改</small>`;
+  $('pingBtn').textContent=fresh.length?(waiting.length?`只发这 ${fresh.length} 条`:'发给剪辑'):`再复制这 ${waiting.length} 条`;
 }
 $('pingBtn').onclick=async()=>{
-  const cs=unseen().sort(byT);if(!cs.length)return;const name=vid()?.name||'';
-  const s=`去看审片台的留言：${name}（${cs.length} 条没处理）。改完在每条留言下回复，并把状态改成已完成。\n`+cs.map(c=>`- ${span(c)||'（无时间码）'}${c.target?'  〔'+c.target.trackName+'：'+c.target.label+'〕':''}  ${c.text}`+c.replies.map(r=>`\n    ${NAME[r.by]}：${r.text}`).join('')).join('\n');
-  SS(pingKey(),pingSig(cs));renderPing();
-  if(await copyText(s))toast('已复制，去剪辑的对话里粘贴发送');else showCopyBox(s);
+  const {fresh,waiting}=pingState(),cs=fresh.length?fresh:waiting;if(!cs.length)return;const name=vid()?.name||'';
+  const rg=ranges(cs);
+  const s=`审片台有 ${cs.length} 条${fresh.length?'新':''}留言：${name}。`+(fresh.length&&waiting.length?`（之前发过的 ${waiting.length} 条还没回复的，这里不重复列。）`:'')+
+    (rg.length?`\n只动到这几段，只重新渲染这几段就行：${rg.join('、')}`:'')+
+    `\n改完在每条留言下回复，并标成已完成。\n`+
+    cs.map(c=>`- ${span(c)||'（无时间码）'}${c.target?'  〔'+c.target.trackName+'：'+c.target.label+'〕':''}  ${c.text}`+c.replies.map(r=>`\n    ${NAME[r.by]}：${r.text}`).join('')).join('\n');
+  const keep=new Set([...waiting,...fresh].map(sig));SS(pingKey(),[...keep]);renderPing();
+  if(await copyText(s))toast(`已复制 ${cs.length} 条，去剪辑的对话里粘贴发送`);else showCopyBox(s);
 };
 function renderList(){const t=performance.now();renderPing();const r=renderList_();window.__lt=Math.round(performance.now()-t);return r}
 function renderList_(){
