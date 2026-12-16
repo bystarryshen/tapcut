@@ -51,9 +51,9 @@
 
 跟 Claude 说一声：
 
-> 把 `~/Movies/CapCut/User Data/Projects/com.lveditor.draft/XXXX` 的 JSON 导入到 TapCut
+> 把<这边写你本地的文件路径>的 JSON 导入到 TapCut
 
-路径可以是 CapCut / 剪映的工程文件夹（里面的 `draft_info.json`，剪映有时叫 `draft_content.json`），也可以是一个轨道 JSON。页面右上角的 **导入轨道** 按钮会显示这句话，点「复制」就行。
+路径可以是 CapCut / 剪映的工程文件夹（里面的 `draft_info.json`，剪映有时叫 `draft_content.json`），也可以是一个轨道 JSON。页面右上角的 **导入轨道** 按钮会显示这句话，点「复制」就行。还没有成片视频也没关系：视频列表里会多一个同名的工程，带着它的轨道，导出成片后再跟 Claude 说「把成片接到 <工程名>」。
 
 - CapCut 工程：`~/Movies/CapCut/User Data/Projects/com.lveditor.draft/<工程名>/`
 - 剪映工程：`~/Movies/JianyingPro/User Data/Projects/com.lveditor.draft/<工程名>/`

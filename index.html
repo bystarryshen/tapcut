@@ -380,13 +380,8 @@ kbd{font:11px/1 "Geist Mono",ui-monospace,monospace;border:1px solid #3a3f4c;bor
       <div class="ix">
         <div id="impDesk"></div>
         <p id="impSay2">跟 Claude 说一声就行：</p>
-        <div class="say"><span id="impSay"></span><button type="button" class="cp" data-cp="impSay">复制</button></div>
-        <ul>
-          <li>把里面的路径换成你的文件：CapCut / 剪映工程文件夹（或里面的 <code style="display:inline;padding:0 4px">draft_info.json</code>），或者一个轨道 JSON。</li>
-          <li>CapCut 工程都在这里：</li>
-        </ul>
-        <div class="path" style="margin-top:-4px"><code id="ccPath">~/Movies/CapCut/User Data/Projects/com.lveditor.draft</code><button type="button" class="cp" data-cp="ccPath">复制</button></div>
-        <div class="note" style="margin-top:0">Claude 只读取，不改动工程；每个片段连着的素材路径（本地、移动硬盘、Google Drive）都原样保留。<span id="impLocal" hidden>这个网页版的数据存在浏览器里，Claude 转好会给你一个 JSON 文件，拖进这个页面就导入了。</span></div>
+        <div class="say"><span id="impSay">把&lt;这边写你本地的文件路径&gt;的 JSON 导入到 TapCut</span><button type="button" class="cp" data-cp="impSay">复制</button></div>
+        <div class="note" id="impLocal" hidden style="margin-top:0">网页版的数据存在浏览器里：Claude 转好会给你一个 JSON 文件，拖进这个页面就导入了。</div>
       </div>
     </div>
     </div>
@@ -752,7 +747,7 @@ $('rticks').innerHTML=[0.25,0.5,0.75,1,1.25,1.5,1.75].map(r=>`<button data-r="${
 /* ---------- videos ---------- */
 function renderVideos(){
   const keep=cur;
-  vsel.innerHTML=videos.length?videos.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}${x.assetId?'':'（本机）'}</option>`).join(''):'<option value="">还没有视频</option>';
+  vsel.innerHTML=videos.length?videos.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}${x.assetId?'':x.project?'（工程 · 还没有成片）':'（本机）'}</option>`).join(''):'<option value="">还没有视频</option>';
   if(keep&&videos.some(x=>x.id===keep))vsel.value=keep;
 }
 function selectVideo(id){
@@ -762,6 +757,7 @@ function selectVideo(id){
   if(!x){v.removeAttribute('src');v.load();renderAll();return}
   const src=x.assetId?blob(x.assetId):local[x.id];
   if(src){if(v.getAttribute('src')!==src){v.src=src;v.load()}}
+  else if(x.project&&!x.assetId){v.removeAttribute('src');v.load();relinkFor=x.id;$('relinkMsg').textContent=`「${x.name}」是从剪辑工程导入的轨道，还没有成片视频。导出成片后跟 Claude 说「把成片接到 ${x.name}」，留言和轨道都还在。`;$('relink').hidden=false}
   else{v.removeAttribute('src');v.load();relinkFor=x.id;$('relinkMsg').textContent=`「${x.name}」的视频文件找不到了。${LOCAL?'点「添加视频」重新选同一个文件，留言都还在。':'在 Claude 对话里说一声，Claude 会重新接上，留言都还在。'}`;$('relink').hidden=false}
   renderAll();
 }
@@ -1175,11 +1171,18 @@ async function renderDesk(){
   if(st!=='granted'){box.innerHTML=`<div class="st">这台电脑上的 TapCut 现在读不了本地文件，先跟 Claude 说一声吧。</div>`;return}
   if(!deskProj){box.innerHTML=`<div class="st">正在找本地工程…</div>`;try{await scanProjects()}catch(e){box.innerHTML=`<div class="st">读不了工程文件夹：${esc(e?.message||'')}</div>`;return}}
   if(!deskProj.length){box.innerHTML=`<div class="st">没找到 CapCut / 剪映工程（${esc(CC_ROOTS.map(r=>r[1]).join('、'))}）。</div><button type="button" class="cp" id="dkRescan" style="justify-self:start">重新找</button>`;return}
-  const last=LS('ccp.'+cur,'');const nA=new Set(deskProj.map(p=>p.app)).size;
+  const last=LS('ccpLast','');const nA=new Set(deskProj.map(p=>p.app)).size;
   const mods=modCount(ed());
   box.innerHTML=`<div class="st"><b>● 已连接</b> 本地 ${esc([...new Set(deskProj.map(p=>p.app))].join(' / '))} · ${deskProj.length} 个工程 <button type="button" class="cp" id="dkRescan" style="margin-left:6px">刷新</button></div>
-    <div class="row"><select id="dkSel" aria-label="选择工程">${deskProj.map((p,i)=>`<option value="${i}"${p.dir===last?' selected':''}>${esc(p.name)}${nA>1?' · '+esc(p.app):''} · ${p.dur?mmss(p.dur)+' · ':''}${ymd(p.mt)}</option>`).join('')}</select><button type="button" class="go" id="dkGo"${cur?'':' disabled'}>导入</button></div>
-    <div class="st">${cur?`导入到「${esc(vid()?.name||'')}」。只读取，素材路径原样保留。`:'先选一个视频。'}</div>${mods?`<div class="warn">现在的轨道里有 ${mods} 处拖动过的改动，导入会换成工程里的样子。</div>`:''}`;
+    <div class="row"><select id="dkSel" aria-label="选择工程">${deskProj.map((p,i)=>`<option value="${i}"${p.dir===last?' selected':''}>${esc(p.name)}${nA>1?' · '+esc(p.app):''} · ${p.dur?mmss(p.dur)+' · ':''}${ymd(p.mt)}</option>`).join('')}</select><button type="button" class="go" id="dkGo">导入</button></div>
+    <div class="st">导入后视频列表里会多一个同名的工程，带着它的所有轨道；只读取，素材路径原样保留。</div>`;
+}
+/* a video-list item for a project that has no exported video yet (re-used when the same project is imported again) */
+async function projectItem(name,dir,d){
+  const ex=videos.find(x=>x.project===dir);if(ex)return ex.id;
+  const id='p'+Date.now().toString(36);
+  await db.doc('videos/'+id).set({name,project:dir,size:0,duration:+(d||0).toFixed(2),createdAt:new Date().toISOString()});
+  return id;
 }
 async function deskImport(){
   const p=deskProj?.[+$('dkSel').value];if(!p||deskBusy)return;deskBusy=true;const b=$('dkGo');b.disabled=true;b.textContent='导入中…';
@@ -1188,7 +1191,8 @@ async function deskImport(){
       const ok={};await Promise.all([...paths].map(async q=>{try{ok[q]=await desk.fs.exists(q)}catch(_){ok[q]=true}}));
       let n=0;E.tracks.forEach(t=>t.clips.forEach(c=>{if(!c.src)return;(c.src.inner||[]).forEach(z=>{if(!ok[z.path])z.missing=true});const ps=c.src.inner?c.src.inner.map(z=>z.path):c.src.path?[c.src.path]:[];if(ps.some(q=>!ok[q])){c.src.missing=true;n++}}));
       E.capcut.draftPath=p.file;E.capcut.app=p.app;return n};
-    if(await importObj(raw,p.name+'/'+p.file.split('/').pop(),mark)){SS('ccp.'+cur,p.dir);closePops()}}
+    const prev=cur;cur=await projectItem(p.name,p.dir,p.dur);
+    if(await importObj(raw,p.name+'/'+p.file.split('/').pop(),mark)){SS('ccpLast',p.dir);closePops();selectVideo(cur)}else cur=prev}
   finally{deskBusy=false;if($('dkGo')){$('dkGo').disabled=false;$('dkGo').textContent='导入'}}
 }
 $('impDesk').addEventListener('click',async e=>{
@@ -1245,7 +1249,7 @@ async function demoFromURL(){const P=new URLSearchParams(location.search);if(!LO
   setTimeout(()=>{if(t>=0)seek(t);setTimeout(()=>{if(c.length===2)selectClip(c[0],c[1],false)},300)},600)}
 
 $('addV').onclick=$('addV2').onclick=()=>{$('vFile').value='';$('vFile').click()};
-$('addE').onclick=()=>togglePop('impPop',()=>{renderDesk();const n=vid()?.name;$('impSay').textContent=`把 ~/Movies/CapCut/User Data/Projects/com.lveditor.draft/XXXX 的 JSON 导入到 TapCut${n?`，对应视频「${n}」`:''}`;$('impLocal').hidden=!LOCAL});
+$('addE').onclick=()=>togglePop('impPop',()=>{renderDesk();$('impLocal').hidden=!LOCAL});
 $('impPop').addEventListener('click',async e=>{const b=e.target.closest('[data-cp]');if(!b)return;const el=$(b.dataset.cp),t=el.textContent;let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(_){const ta=document.createElement('textarea');ta.value=t;ta.style.cssText='position:fixed;opacity:0';document.body.append(ta);ta.select();try{ok=document.execCommand('copy')}catch(_){}ta.remove()}if(ok){b.textContent='已复制';setTimeout(()=>b.textContent='复制',1500)}else{const r=document.createRange();r.selectNodeContents(el);const sl=getSelection();sl.removeAllRanges();sl.addRange(r);toast('已选中，按 ⌘C 复制')}});
 $('vFile').onchange=()=>addLocalVideo($('vFile').files[0]);
 $('eFile').onchange=()=>importEdits($('eFile').files[0]);

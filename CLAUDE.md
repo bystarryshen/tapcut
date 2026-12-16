@@ -56,9 +56,9 @@ If the person edits in CapCut or 剪映, build the tracks from their draft inste
 node tools/capcut2tracks.mjs "~/Movies/CapCut/User Data/Projects/com.lveditor.draft/<project>" > tracks.json
 ```
 
-(剪映: `~/Movies/JianyingPro/User Data/Projects/com.lveditor.draft/<project>`.) People ask for this in one sentence, e.g. 「把 ~/Movies/CapCut/User Data/Projects/com.lveditor.draft/0626 的 JSON 导入到 TapCut，对应视频「xxx.mp4」」 (the page's 导入轨道 button shows that sentence). The path may be a CapCut/剪映 project folder, its `draft_info.json` / `draft_content.json`, or a ready tracks JSON (validate it against the format below). Then:
+(剪映: `~/Movies/JianyingPro/User Data/Projects/com.lveditor.draft/<project>`.) People ask for this in one sentence: 「把<本地文件路径>的 JSON 导入到 TapCut」 (the page's 导入轨道 button shows it). The path may be a CapCut/剪映 project folder, its `draft_info.json` / `draft_content.json`, or a ready tracks JSON (validate it against the format below). Usually there is no exported video in TapCut yet. Then:
 
-- Claude artifact: write `edits/<videoId>` = `{ data: JSON.stringify(tracks) }` (or `{ assetId, data: "" }` when it is large) for the video they named; if they named none and there are several, ask which. Replacing existing tracks drops any clip moves made in the page, so say so first if the current tracks have clips with `orig`.
+- Claude artifact: if they named a video that exists, write the tracks to its `edits/<videoId>`. Otherwise create a project item, or reuse the one with the same `project`: `videos/<id>` = `{ name: <project name>, project: <project folder path>, size: 0, duration, createdAt }` with no `assetId`, and write `edits/<id>` = `{ data: JSON.stringify(tracks) }` (or `{ assetId, data: "" }` when it is large). The page shows its tracks and says the exported video is still missing. When they later say 「把成片接到 <name>」, upload the review copy and `db_write` the same `videos/<id>` with its `assetId`, `size` and `duration`; keep the id so comments and tracks stay. Replacing existing tracks drops any clip moves made in the page, so say so first if the current tracks have clips with `orig`.
 - Hosted page (data lives in their browser): you cannot write to it. Save the tracks JSON as a file and tell them to drag it onto the page.
 
 Newer 剪映 versions encrypt the draft; then ask for an SRT export instead.
