@@ -200,6 +200,8 @@ body.rsz{cursor:row-resize;user-select:none}
 .mclear{display:block;width:100%;margin-top:6px;padding:9px;border-radius:8px;background:#ffffff12;font-weight:600}
 #list{flex:1;overflow-y:auto;padding:0 12px 12px;display:flex;flex-direction:column;gap:8px}
 #none{color:var(--mute);text-align:center;margin:28px 12px}
+#copyBox{position:fixed;inset:0;z-index:99;background:#0009;display:grid;place-items:center}#copyBox[hidden]{display:none}#copyBox>div{width:min(560px,90vw);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:10px}#copyBox textarea{height:220px;resize:vertical;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px;font:12.5px/1.5 inherit}#copyBox button{justify-self:end;border:0;border-radius:8px;padding:7px 14px;background:var(--card2);color:var(--ink);cursor:pointer}
+#ping{display:flex;align-items:center;gap:10px;margin:6px 12px 2px;padding:9px 10px 9px 12px;border-radius:10px;background:#2a2410;border:1px solid #5a4a18;font-size:12.5px;line-height:1.4;color:var(--ink)}#ping[hidden]{display:none}#ping b{color:var(--tc)}#ping small{display:block;color:var(--mute);font-size:11.5px}#ping>div{flex:1;min-width:0}#ping button{flex:none;border:0;border-radius:8px;padding:7px 11px;background:var(--lime);color:#120A1A;font:600 12.5px/1 inherit;cursor:pointer}#ping button:hover{filter:brightness(1.08)}#ping.sent{background:var(--card);border-color:var(--line)}#ping.sent b{color:var(--ok)}#ping.sent button{background:var(--card2);color:var(--ink)}
 .c{background:var(--card);border-radius:10px;padding:12px 12px 8px;position:relative;border:1px solid transparent}
 .c.on{border-color:#4b4380}
 .c.att{border-left:3px solid var(--warn)}
@@ -477,6 +479,7 @@ kbd{font:11px/1 "Geist Mono",ui-monospace,monospace;border:1px solid #3a3f4c;bor
         <div class="pop menu" id="mMenu" hidden style="right:8px"></div>
       </div>
       <div id="sbox" hidden><label><span id="qIco"></span><input id="q" placeholder="搜索留言…" aria-label="搜索留言"></label><button id="qCancel">取消</button></div>
+      <div id="ping" hidden role="status"><div id="pingTx"></div><button id="pingBtn" type="button" title="复制一段话，粘贴到负责剪辑的 Claude 对话里发送">发给剪辑</button></div>
       <div id="list"><p id="none">正在连接…</p></div>
       <form id="compose">
         <div id="tgtRow" hidden></div>
@@ -1390,7 +1393,33 @@ function visible(){
 }
 const hl=s=>{let h=esc(s);if(!query)return h;const q=esc(query).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');return h.replace(new RegExp(q,'gi'),m=>`<mark>${m}</mark>`)};
 const attHtml=a=>a?.length?`<div class="atts">${a.map(x=>`<img src="${blob(x.id)}" alt="${esc(x.name||'截图')}" data-full="${blob(x.id)}" loading="lazy">`).join('')}</div>`:'';
-function renderList(){const t=performance.now();const r=renderList_();window.__lt=Math.round(performance.now()-t);return r}
+/* ---------- tell the editor: comments don't wake any Claude session by themselves ---------- */
+async function copyText(s){
+  try{await navigator.clipboard.writeText(s);return true}catch(e){}
+  const ta=document.createElement('textarea');ta.value=s;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;left:-9999px;top:0';document.body.appendChild(ta);ta.select();
+  let ok=false;try{ok=document.execCommand('copy')}catch(e){}ta.remove();return ok;
+}
+function showCopyBox(s){
+  let d=$('copyBox');if(!d){d=document.createElement('div');d.id='copyBox';d.innerHTML='<div><b>浏览器不让自动复制，请手动复制下面这段</b><textarea readonly></textarea><button type="button">关闭</button></div>';document.body.appendChild(d);d.querySelector('button').onclick=()=>d.hidden=true;d.onclick=e=>{if(e.target===d)d.hidden=true}}
+  d.hidden=false;const ta=d.querySelector('textarea');ta.value=s;ta.focus();ta.select();
+}
+const unseen=()=>mine().map(norm).filter(c=>c.status!=='done'&&c.by!=='claude'&&c.replies.at(-1)?.by!=='claude');
+const pingKey=()=>'ping:'+(cur||''),pingSig=cs=>cs.map(c=>c.id+'@'+(c.updatedAt||'')).sort().join('|');
+function renderPing(){
+  const el=$('ping');if(!el)return;const cs=db&&cur?unseen():[];
+  if(!cs.length){el.hidden=true;return}
+  const sent=LS(pingKey(),'')===pingSig(cs);el.hidden=false;el.classList.toggle('sent',sent);
+  $('pingTx').innerHTML=sent?`<b>已复制 ${cs.length} 条</b><small>去剪辑的 Claude 对话里粘贴、发送，它才会开始改</small>`
+    :`<b>${cs.length} 条留言剪辑还没看到</b><small>留言不会自动通知剪辑，点右边复制后发给它</small>`;
+  $('pingBtn').textContent=sent?'再复制一次':'发给剪辑';
+}
+$('pingBtn').onclick=async()=>{
+  const cs=unseen().sort(byT);if(!cs.length)return;const name=vid()?.name||'';
+  const s=`去看审片台的留言：${name}（${cs.length} 条没处理）。改完在每条留言下回复，并把状态改成已完成。\n`+cs.map(c=>`- ${span(c)||'（无时间码）'}${c.target?'  〔'+c.target.trackName+'：'+c.target.label+'〕':''}  ${c.text}`+c.replies.map(r=>`\n    ${NAME[r.by]}：${r.text}`).join('')).join('\n');
+  SS(pingKey(),pingSig(cs));renderPing();
+  if(await copyText(s))toast('已复制，去剪辑的对话里粘贴发送');else showCopyBox(s);
+};
+function renderList(){const t=performance.now();renderPing();const r=renderList_();window.__lt=Math.round(performance.now()-t);return r}
 function renderList_(){
   if(editing||replyFor&&document.activeElement?.closest?.('.rbox')){pending=true;return}
   pending=false;
@@ -1478,7 +1507,7 @@ $('mBtn').onclick=()=>togglePop('mMenu',()=>{$('mMenu').innerHTML='<button class
 $('mMenu').onclick=async e=>{const b=e.target.closest('[data-m]');if(!b)return;closePops();
   let cs=mine().map(norm).sort(byT);if(b.dataset.m==='copyOpen')cs=cs.filter(c=>c.status!=='done');if(!cs.length)return toast('没有可复制的留言');
   const s=`${vid()?.name||''} 的留言（${cs.length} 条）\n`+cs.map(c=>`[${STATUS_LABEL[c.status]}] ${span(c)||'（无时间码）'}${c.target?'  〔'+c.target.trackName+'：'+c.target.label+'〕':''}  ${c.text}`+c.replies.map(r=>`\n    ${NAME[r.by]}：${r.text}`).join('')).join('\n');
-  try{await navigator.clipboard.writeText(s);toast('已复制 '+cs.length+' 条留言')}catch(err){toast('浏览器不让复制')}};
+  if(await copyText(s))toast('已复制 '+cs.length+' 条留言');else showCopyBox(s)};
 $('qBtn').onclick=()=>{$('sbox').hidden=false;$('chead').hidden=true;$('q').focus()};
 $('q').oninput=()=>{query=$('q').value.trim();renderList()};
 $('qCancel').onclick=()=>{query='';$('q').value='';$('sbox').hidden=true;$('chead').hidden=false;renderList()};
