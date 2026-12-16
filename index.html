@@ -127,7 +127,10 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 #tl.tedit .clip.mod{box-shadow:inset 0 -2px 0 #ffcf6b}
 #tl.tedit .clip.drag{cursor:grabbing;z-index:4;outline:2px solid #ffcf6b;outline-offset:1px;filter:brightness(1.25)}
 #tl.tedit .clip[data-tr="_"]{cursor:default;background-image:none}
-#tl.tedit.ew .clip,#tl.tedit.ew #tlin{cursor:ew-resize}
+#tl.tedit .clip.eL,#tl.tedit.trL,#tl.tedit.trL *{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12h18M6 9l-3 3 3 3M18 9l3 3-3 3M15 4h-3v16h3' stroke='black' stroke-width='4.5'/%3E%3Cpath d='M3 12h18M6 9l-3 3 3 3M18 9l3 3-3 3' stroke='white' stroke-width='1.8'/%3E%3Cpath d='M15 4h-3v16h3' stroke='%23ffcf6b' stroke-width='2.2'/%3E%3C/g%3E%3C/svg%3E") 12 12,ew-resize!important}
+#tl.tedit .clip.eR,#tl.tedit.trR,#tl.tedit.trR *{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12h18M6 9l-3 3 3 3M18 9l3 3-3 3M9 4h3v16h-3' stroke='black' stroke-width='4.5'/%3E%3Cpath d='M3 12h18M6 9l-3 3 3 3M18 9l3 3-3 3' stroke='white' stroke-width='1.8'/%3E%3Cpath d='M9 4h3v16h-3' stroke='%23ffcf6b' stroke-width='2.2'/%3E%3C/g%3E%3C/svg%3E") 12 12,ew-resize!important}
+#tl.tedit .clip.eL{background-image:linear-gradient(90deg,#ffcf6b 0 4px,transparent 4px calc(100% - 3px),#ffffff66 calc(100% - 3px))}
+#tl.tedit .clip.eR{background-image:linear-gradient(90deg,#ffffff66 0 3px,transparent 3px calc(100% - 4px),#ffcf6b calc(100% - 4px))}
 #teTip{position:fixed;z-index:60;pointer-events:none;background:#000d;color:#ffcf6b;font:500 11.5px/1 "Geist Mono",ui-monospace,monospace;padding:5px 7px;border-radius:6px;transform:translate(-50%,-100%);white-space:nowrap}
 @keyframes fl{50%{filter:brightness(1.8)}}
 #ph{position:absolute;top:0;bottom:0;width:0;border-left:2px solid var(--acc2);pointer-events:none;z-index:6}
@@ -528,7 +531,7 @@ kbd{font:11px/1 "Geist Mono",ui-monospace,monospace;border:1px solid #3a3f4c;bor
     <section class="g-sec" id="g3c"><h3><span class="n">5</span>编辑轨道：拖动片段、改长短</h3>
       <div class="g-row"><div class="g-txt">
         <p>平时时间线只能看、不能改，免得手滑。想直接调整某个片段的时候，点时间线右上角的 <b>编辑轨道</b>，按钮变黄、时间线顶部变成黄色，就进入编辑模式了。</p>
-        <ul><li><b>拖动片段中间</b>：在这条轨道里左右移动位置，长度不变。</li><li><b>拖片段两端</b>（片段两边的浅色细条）：改入点或出点，也就是改长短。</li><li>拖的时候上方会显示时间；靠近播放头、别的片段边缘会自动吸附，按住 <kbd>Alt</kbd> 可以不吸附。</li><li>片段只能在自己的轨道里动，不会盖住同一条轨道上的其他片段。两个片段紧挨着（比如字幕）的时候，先把旁边那个缩短，腾出位置再移动。</li></ul>
+        <ul><li><b>拖动片段中间</b>：在这条轨道里左右移动位置，长度不变。</li><li><b>拖片段两端</b>：鼠标移到片段左右边缘，那一边会亮黄色，光标变成 <b>[↔</b> / <b>↔]</b>，按住拖动就能改入点或出点，跟剪辑软件一样。</li><li>拖的时候上方会显示时间；靠近播放头、别的片段边缘会自动吸附，按住 <kbd>Alt</kbd> 可以不吸附。</li><li>片段只能在自己的轨道里动，不会盖住同一条轨道上的其他片段。两个片段紧挨着（比如字幕）的时候，先把旁边那个缩短，腾出位置再移动。</li></ul>
         <p>改过的片段底下有一条黄线。改动会自动保存，<b>↶</b> 或 <kbd>⌘Z</kbd> 撤销上一步，<b>全部还原</b> 把这个视频的片段都恢复原样。改完点 <b>完成编辑</b>。</p>
         <p>Claude 能看到哪些片段被改了、原来在哪，会照着新位置去改工程文件。</p>
       </div><div><div class="g-fig">
@@ -846,6 +849,7 @@ function flashClip(tr,id){if(id==='*'){const g=document.querySelector(`.gut .trk
 function setTEdit(on){
   tEdit=!!on&&!!ed();$('tl').classList.toggle('tedit',tEdit);
   const b=$('teBtn');b.classList.toggle('on',tEdit);b.textContent=tEdit?'完成编辑':'编辑轨道';b.setAttribute('aria-pressed',tEdit);
+  clearHov();if(!tEdit)buildTimeline();
   if(!tEdit&&saveTimer){clearTimeout(saveTimer);saveTimer=null;saveEdits(cur)}
   updTeInfo();
 }
@@ -859,17 +863,27 @@ $('teBtn').onclick=()=>setTEdit(!tEdit);
 $('teUndo').onclick=()=>undoTE();
 $('teReset').onclick=()=>{const E=ed();if(!E)return;const list=[];E.tracks.forEach(t=>t.clips.forEach(c=>{if(c.orig){list.push({tr:t.id,id:c.id,t0:c.t0,t1:c.t1,orig:c.orig});c.t0=c.orig.t0;c.t1=c.orig.t1;delete c.orig}}));if(!list.length)return;undoS.push({v:cur,list});afterEdit(list.map(x=>x.tr));toast(`还原了 ${list.length} 个片段，按 ↶ 可以撤销`)};
 const q=t=>Math.round(t*FPS)/FPS;
+const clipSide=(c,x)=>{const r=c.getBoundingClientRect(),edge=Math.max(4,Math.min(9,r.width/3)),dx=x-r.left;return dx<edge?'l':dx>r.width-edge?'r':'m'};
+let hovClip=null;const clearHov=()=>{if(hovClip){hovClip.classList.remove('eL','eR');hovClip=null}};
+$('tlin').addEventListener('pointermove',e=>{
+  if(!tEdit||teDrag||e.buttons)return;
+  const c=e.target.closest('.clip');if(!c||c.dataset.tr==='_'){clearHov();return}
+  if(hovClip!==c)clearHov();hovClip=c;const sd=clipSide(c,e.clientX);
+  c.classList.toggle('eL',sd==='l');c.classList.toggle('eR',sd==='r');
+  c.title=sd==='m'?'拖动：左右移动位置':sd==='l'?'拖动：改入点（开始时间）':'拖动：改出点（结束时间）';
+});
+$('tlin').addEventListener('pointerleave',clearHov);
 function startClipDrag(e,c){
   const f=findClip(c.dataset.tr,c.dataset.id),E=ed();if(!f||!f.clip||!E)return;
   e.preventDefault();const tl=$('tlin'),W=tl.offsetWidth,d=E.duration,spp=d/W,r=c.getBoundingClientRect();
-  const edge=Math.min(8,r.width/3),x=e.clientX-r.left,mode=x<edge?'l':x>r.width-edge?'r':'m';
+  const mode=clipSide(c,e.clientX);
   const k=f.clip,o0=k.t0,o1=k.t1,len=o1-o0,minL=Math.min(len,3/FPS),sib=f.track.clips.filter(z=>z!==k);
   const lo=Math.max(0,...sib.filter(z=>z.t1<=o0+1e-6).map(z=>z.t1)),hi=Math.min(d,...sib.filter(z=>z.t0>=o1-1e-6).map(z=>z.t0));
   const pts=[0,d,v.currentTime||0,...sib.flatMap(z=>[z.t0,z.t1])],th=7*spp;
   const snap=(t,alt)=>{if(alt)return null;let b=null,bd=th;for(const p of pts){const dd=Math.abs(p-t);if(dd<bd){bd=dd;b=p}}return b};
   let n0=o0,n1=o1,moved=false,blk=false;
   const tip=document.createElement('div');tip.id='teTip';
-  if(mode!=='m')$('tl').classList.add('ew');
+  clearHov();if(mode!=='m')$('tl').classList.add(mode==='l'?'trL':'trR');
   try{c.setPointerCapture(e.pointerId)}catch(_){}teDrag=true;
   const mv=ev=>{
     const dx=ev.clientX-e.clientX;if(!moved&&Math.abs(dx)<3)return;
@@ -887,7 +901,7 @@ function startClipDrag(e,c){
   };
   const up=()=>{
     c.removeEventListener('pointermove',mv);c.removeEventListener('pointerup',up);c.removeEventListener('pointercancel',up);
-    teDrag=false;tip.remove();c.classList.remove('drag');$('tl').classList.remove('ew');
+    teDrag=false;tip.remove();c.classList.remove('drag');$('tl').classList.remove('trL','trR');
     if(!moved){selectClip(f.track.id,k.id,true);return}
     if(Math.abs(n0-o0)<1e-6&&Math.abs(n1-o1)<1e-6){buildTimeline();return}
     undoS.push({v:cur,list:[{tr:f.track.id,id:k.id,t0:o0,t1:o1,orig:k.orig}]});
